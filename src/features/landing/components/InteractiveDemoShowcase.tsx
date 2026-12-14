@@ -130,8 +130,8 @@ export function InteractiveDemoShowcase() {
                 </p>
                 <div className="mx-auto mt-8 max-w-[560px]">
                   <div className="relative flex items-center justify-between">
-                    <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
-                    <div className="absolute top-1/2 left-[18%] h-[3px] w-[32%] -translate-y-1/2 rounded-full bg-brand" />
+                    <div className="absolute inset-x-0 top-[6px] h-px bg-border" />
+                    <div className="absolute top-[6px] right-1/2 left-[24px] h-[3px] rounded-full bg-brand" />
                     <div className="relative z-10 flex flex-col items-center gap-2 bg-background px-2">
                       <span className="size-2.5 rounded-full bg-brand" />
                       <span className="text-xs text-muted-foreground">
