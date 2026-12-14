@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
-import App from '@/App';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { LandingPage } from '@/features/landing/LandingPage';
 
 export const router = createBrowserRouter([
   {
@@ -8,7 +8,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: '/',
-        element: <App />,
+        element: <LandingPage />,
       },
     ],
   },
