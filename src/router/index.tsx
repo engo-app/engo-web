@@ -1,6 +1,26 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Link } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { AdminRoute, ProtectedRoute } from '@/components/layout/RouteGuards';
+import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
+import { buttonVariants } from '@/components/ui/button';
+import { HomePage } from '@/features/home/HomePage';
 import { LandingPage } from '@/features/landing/LandingPage';
+
+function ComingSoonPage({ title }: { title: string }) {
+  return (
+    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
+      <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
+        {title}
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Màn hình này sẽ được hoàn thiện ở các ticket tiếp theo trong Sprint.
+      </p>
+      <Link to="/" className={`${buttonVariants({ variant: 'outline' })} mt-6`}>
+        Quay lại trang chủ
+      </Link>
+    </div>
+  );
+}
 
 export const router = createBrowserRouter([
   {
@@ -9,6 +29,78 @@ export const router = createBrowserRouter([
       {
         path: '/',
         element: <LandingPage />,
+      },
+      {
+        path: '/login',
+        element: <ComingSoonPage title="Đăng nhập" />,
+      },
+      {
+        path: '/register',
+        element: <ComingSoonPage title="Đăng ký tài khoản" />,
+      },
+    ],
+  },
+  {
+    element: <ProtectedRoute requireOnboarding={false} />,
+    children: [
+      {
+        path: '/onboarding',
+        element: <ComingSoonPage title="Thiết lập mục tiêu học tập" />,
+      },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <WorkspaceLayout />,
+        children: [
+          {
+            path: '/home',
+            element: <HomePage />,
+          },
+          {
+            path: '/library',
+            element: <ComingSoonPage title="Thư viện của tôi" />,
+          },
+          {
+            path: '/grammar',
+            element: <ComingSoonPage title="Danh mục Ngữ pháp" />,
+          },
+          {
+            path: '/explore',
+            element: <ComingSoonPage title="Khám phá cộng đồng" />,
+          },
+          {
+            path: '/notes',
+            element: <ComingSoonPage title="Sổ ghi chú cá nhân" />,
+          },
+          {
+            path: '/settings',
+            element: <ComingSoonPage title="Cài đặt tài khoản" />,
+          },
+          {
+            path: '/sets/new',
+            element: <ComingSoonPage title="Tạo bộ thẻ mới" />,
+          },
+          {
+            path: '/review',
+            element: <ComingSoonPage title="Ôn tập SRS hôm nay" />,
+          },
+          {
+            path: '/ai/generate',
+            element: <ComingSoonPage title="AI Studio" />,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    element: <AdminRoute />,
+    children: [
+      {
+        path: '/admin',
+        element: <ComingSoonPage title="Quản trị hệ thống Admin" />,
       },
     ],
   },
