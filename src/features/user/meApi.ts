@@ -1,6 +1,6 @@
+import type { UserRole } from '@/features/auth/types';
 import { baseApi } from '@/store/baseApi';
-
-export type UserRole = 'USER' | 'MODERATOR' | 'ADMIN';
+import type { ApiSuccessResponse } from '@/types/api';
 
 export interface UserProfile {
   displayName: string | null;
@@ -25,13 +25,6 @@ export interface MeUser {
   profile: UserProfile | null;
 }
 
-interface ApiSuccessResponse<T> {
-  success: true;
-  statusCode: number;
-  data: T;
-  timestamp: string;
-}
-
 export const meApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getMe: builder.query<MeUser, void>({
@@ -40,20 +33,7 @@ export const meApi = baseApi.injectEndpoints({
         response.data,
       providesTags: ['Me'],
     }),
-    logout: builder.mutation<void, void>({
-      query: () => ({
-        url: '/auth/logout',
-        method: 'POST',
-      }),
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          await queryFulfilled;
-        } finally {
-          dispatch(baseApi.util.resetApiState());
-        }
-      },
-    }),
   }),
 });
 
-export const { useGetMeQuery, useLogoutMutation } = meApi;
+export const { useGetMeQuery } = meApi;

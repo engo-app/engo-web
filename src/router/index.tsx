@@ -1,6 +1,11 @@
+import {
+  AdminRoute,
+  GuestOnlyRoute,
+  ProtectedRoute,
+} from '@/components/layout/RouteGuards';
+import { AuthPage } from '@/features/auth/AuthPage';
 import { createBrowserRouter, Link } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { AdminRoute, ProtectedRoute } from '@/components/layout/RouteGuards';
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { buttonVariants } from '@/components/ui/button';
 import { HomePage } from '@/features/home/HomePage';
@@ -31,12 +36,17 @@ export const router = createBrowserRouter([
         element: <LandingPage />,
       },
       {
-        path: '/login',
-        element: <ComingSoonPage title="Đăng nhập" />,
-      },
-      {
-        path: '/register',
-        element: <ComingSoonPage title="Đăng ký tài khoản" />,
+        element: <GuestOnlyRoute />,
+        children: [
+          {
+            path: '/login',
+            element: <AuthPage mode="login" />,
+          },
+          {
+            path: '/register',
+            element: <AuthPage mode="register" />,
+          },
+        ],
       },
     ],
   },

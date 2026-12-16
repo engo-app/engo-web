@@ -1,5 +1,11 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import {
+  selectAuthInitialized,
+  selectCurrentUser,
+  selectIsAuthenticated,
+} from '@/features/auth/authSlice';
 import { useGetMeQuery } from '@/features/user/meApi';
+import { useAppSelector } from '@/store/hooks';
 
 function GuardLoadingSkeleton() {
   return (
@@ -24,17 +30,26 @@ export function ProtectedRoute({
   requireOnboarding = true,
 }: ProtectedRouteProps) {
   const location = useLocation();
-  const { data: user, isLoading, isError } = useGetMeQuery();
+  const isInitialized = useAppSelector(selectAuthInitialized);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const authUser = useAppSelector(selectCurrentUser);
 
-  if (isLoading) {
+  // Khi BE có GET /api/v1/me (ENGO-25), tự bổ sung profile chi tiết mà không làm gián đoạn phiên hiện tại
+  const { data: meUser } = useGetMeQuery(undefined, {
+    skip: !isInitialized || !isAuthenticated,
+  });
+
+  if (!isInitialized) {
     return <GuardLoadingSkeleton />;
   }
 
-  if (isError || !user) {
+  if (!isAuthenticated || !authUser) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  const hasCompletedOnboarding = Boolean(user.profile?.onboardingCompletedAt);
+  const hasCompletedOnboarding = Boolean(
+    meUser?.profile?.onboardingCompletedAt ?? authUser.onboardingCompleted,
+  );
 
   if (
     requireOnboarding &&
@@ -47,18 +62,45 @@ export function ProtectedRoute({
   return <Outlet />;
 }
 
-export function AdminRoute() {
-  const { data: user, isLoading, isError } = useGetMeQuery();
+export function GuestOnlyRoute() {
+  const isInitialized = useAppSelector(selectAuthInitialized);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const authUser = useAppSelector(selectCurrentUser);
 
-  if (isLoading) {
+  if (!isInitialized) {
+    return null;
+  }
+
+  if (isAuthenticated && authUser) {
+    return (
+      <Navigate
+        to={authUser.onboardingCompleted ? '/home' : '/onboarding'}
+        replace
+      />
+    );
+  }
+
+  return <Outlet />;
+}
+
+export function AdminRoute() {
+  const isInitialized = useAppSelector(selectAuthInitialized);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const authUser = useAppSelector(selectCurrentUser);
+  const { data: meUser } = useGetMeQuery(undefined, {
+    skip: !isInitialized || !isAuthenticated,
+  });
+
+  if (!isInitialized) {
     return <GuardLoadingSkeleton />;
   }
 
-  if (isError || !user) {
+  if (!isAuthenticated || !authUser) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role !== 'ADMIN') {
+  const role = meUser?.role ?? authUser.role;
+  if (role !== 'ADMIN') {
     return <Navigate to="/home" replace />;
   }
 
