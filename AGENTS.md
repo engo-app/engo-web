@@ -20,8 +20,10 @@
 ## UI & Design System
 
 - Figma source of truth: file key `gLfn2uLhabzuylRUzXEcZo` (đủ 29 màn + 3 màn Auth phụ `02a–02c`; mỗi ticket Jira gắn link trực tiếp tới đúng Frame).
-- Fonts: `Geist Variable` (`font-sans`) for body, `Bricolage Grotesque` (`font-heading`) for `engo.` logo & headings.
-- Always build responsive for both Desktop (`1280px+`) and Mobile (`375px`), reuse `src/components/ui/` and `lucide-react`.
+- Fonts & Numbers: `Geist Variable` (`font-sans`) for body/UI, `Bricolage Grotesque Variable` (`font-heading`) for `engo.` logo, headings & flashcard terms; always use `tabular-nums` for counters, streaks & timers.
+- Semantic Tokens (`src/index.css`): **never hardcode hex colors** — use semantic Tailwind tokens (`bg-background`, `bg-canvas`, `bg-gallery`, `bg-track-pill`, `bg-primary`, `bg-brand`, `hover:bg-brand-hover`, `bg-brand-soft`, `text-foreground`, `text-foreground-soft`, `text-muted-foreground`, `text-faint`, `text-ok`, `text-destructive`, `border-border`, `border-border-strong`).
+- Visual Rules (Doc 03): clean minimalism with `1px` hairline borders (`border-border`), avoid heavy shadows on bordered cards; **Orange Ceiling** max 1–2 Burnt Orange accents per screen; **zero emojis** in UI (use `lucide-react` icons), no uppercase eyebrow/kicker text above headings.
+- Reuse & Motion: reuse `BrandLogo`, `src/components/ui/` (`Button`, `Input`, `Sonner`...) and `motion/react` (`layoutId` for sliding pill tabs). Always build responsive for Desktop (`1280px+`) and Mobile (`375px`).
 
 ## Git & Code Quality
 
