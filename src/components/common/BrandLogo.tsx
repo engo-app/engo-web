@@ -12,7 +12,7 @@ export function BrandLogo({ to = '/', className }: BrandLogoProps) {
       to={to}
       aria-label="Engo — Trang chủ"
       className={cn(
-        'inline-flex items-baseline font-heading text-[20px] leading-8 font-bold tracking-[-0.04em] text-foreground select-none',
+        'inline-flex items-baseline font-heading text-[28px] leading-8 font-bold tracking-[-0.04em] text-foreground select-none',
         className,
       )}
     >

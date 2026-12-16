@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Flame, LogOut, Menu, Settings, Shield, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { useGetMeQuery, useLogoutMutation } from '@/features/user/meApi';
+import { useLogoutMutation } from '@/features/auth/authApi';
+import { useGetMeQuery } from '@/features/user/meApi';
 import { cn } from '@/lib/utils';
 
 const WORKSPACE_TABS = [
