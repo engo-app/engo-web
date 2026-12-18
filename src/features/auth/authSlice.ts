@@ -31,11 +31,20 @@ const authSlice = createSlice({
     setInitialized(state) {
       state.isInitialized = true;
     },
+    markOnboardingCompleted(state) {
+      if (state.user) {
+        state.user.onboardingCompleted = true;
+      }
+    },
   },
 });
 
-export const { setCredentials, clearCredentials, setInitialized } =
-  authSlice.actions;
+export const {
+  setCredentials,
+  clearCredentials,
+  setInitialized,
+  markOnboardingCompleted,
+} = authSlice.actions;
 
 export const selectAccessToken = (state: RootState) => state.auth.accessToken;
 export const selectCurrentUser = (state: RootState) => state.auth.user;

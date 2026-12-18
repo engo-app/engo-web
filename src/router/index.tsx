@@ -10,6 +10,7 @@ import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { buttonVariants } from '@/components/ui/button';
 import { HomePage } from '@/features/home/HomePage';
 import { LandingPage } from '@/features/landing/LandingPage';
+import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -55,7 +56,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: '/onboarding',
-        element: <ComingSoonPage title="Thiết lập mục tiêu học tập" />,
+        element: <OnboardingPage />,
       },
     ],
   },
