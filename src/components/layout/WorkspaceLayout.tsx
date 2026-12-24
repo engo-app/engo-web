@@ -4,6 +4,7 @@ import { Flame, LogOut, Menu, Settings, Shield, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useLogoutMutation } from '@/features/auth/authApi';
+import { useGetStudySummaryQuery } from '@/features/study/studyApi';
 import { useGetMeQuery } from '@/features/user/meApi';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +19,7 @@ const WORKSPACE_TABS = [
 export function WorkspaceLayout() {
   const navigate = useNavigate();
   const { data: user } = useGetMeQuery();
+  const { data: studySummary } = useGetStudySummaryQuery();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
@@ -27,7 +29,7 @@ export function WorkspaceLayout() {
   const displayName =
     user?.profile?.displayName?.trim() || user?.username || 'Bạn';
   const avatarLetter = displayName.charAt(0).toUpperCase();
-  const streakDays = 0;
+  const streakDays = studySummary?.currentStreak ?? 0;
 
   useEffect(() => {
     if (!isAvatarMenuOpen) return;

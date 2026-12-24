@@ -13,6 +13,7 @@ import { LandingPage } from '@/features/landing/LandingPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { LibraryPage } from '@/features/library/LibraryPage';
 import { SetEditorPage } from '@/features/sets/SetEditorPage';
+import { FlashcardsPage } from '@/features/study/FlashcardsPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -65,6 +66,10 @@ export const router = createBrowserRouter([
   {
     element: <ProtectedRoute />,
     children: [
+      {
+        path: '/sets/:id/flashcards',
+        element: <FlashcardsPage />,
+      },
       {
         element: <WorkspaceLayout />,
         children: [
