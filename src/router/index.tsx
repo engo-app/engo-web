@@ -11,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { HomePage } from '@/features/home/HomePage';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
+import { LibraryPage } from '@/features/library/LibraryPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -72,7 +73,27 @@ export const router = createBrowserRouter([
           },
           {
             path: '/library',
-            element: <ComingSoonPage title="Thư viện của tôi" />,
+            element: <LibraryPage />,
+          },
+          {
+            path: '/sets/:id',
+            element: <ComingSoonPage title="Chi tiết bộ thẻ" />,
+          },
+          {
+            path: '/sets/:id/edit',
+            element: <ComingSoonPage title="Chỉnh sửa bộ thẻ" />,
+          },
+          {
+            path: '/quizzes/new',
+            element: <ComingSoonPage title="Tạo bộ đề trắc nghiệm" />,
+          },
+          {
+            path: '/quizzes/:id',
+            element: <ComingSoonPage title="Chi tiết bộ đề trắc nghiệm" />,
+          },
+          {
+            path: '/quizzes/:id/edit',
+            element: <ComingSoonPage title="Chỉnh sửa bộ đề trắc nghiệm" />,
           },
           {
             path: '/grammar',
