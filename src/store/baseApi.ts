@@ -18,6 +18,8 @@ export const TAG_TYPES = [
   'Folders',
   'Sets',
   'Quizzes',
+  'DueToday',
+  'StudySummary',
 ] as const;
 
 const AUTH_ENDPOINTS_SKIP_REFRESH = [
