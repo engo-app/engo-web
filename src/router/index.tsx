@@ -12,6 +12,7 @@ import { HomePage } from '@/features/home/HomePage';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { LibraryPage } from '@/features/library/LibraryPage';
+import { SetEditorPage } from '@/features/sets/SetEditorPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -76,12 +77,16 @@ export const router = createBrowserRouter([
             element: <LibraryPage />,
           },
           {
+            path: '/sets/new',
+            element: <SetEditorPage mode="create" />,
+          },
+          {
             path: '/sets/:id',
             element: <ComingSoonPage title="Chi tiết bộ thẻ" />,
           },
           {
             path: '/sets/:id/edit',
-            element: <ComingSoonPage title="Chỉnh sửa bộ thẻ" />,
+            element: <SetEditorPage mode="edit" />,
           },
           {
             path: '/quizzes/new',
@@ -110,10 +115,6 @@ export const router = createBrowserRouter([
           {
             path: '/settings',
             element: <ComingSoonPage title="Cài đặt tài khoản" />,
-          },
-          {
-            path: '/sets/new',
-            element: <ComingSoonPage title="Tạo bộ thẻ mới" />,
           },
           {
             path: '/review',
