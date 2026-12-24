@@ -11,7 +11,14 @@ import type { AuthResponse } from '@/features/auth/types';
 import type { ApiSuccessResponse } from '@/types/api';
 import type { RootState } from './index';
 
-export const TAG_TYPES = ['Health', 'Me'] as const;
+export const TAG_TYPES = [
+  'Health',
+  'Me',
+  'Categories',
+  'Folders',
+  'Sets',
+  'Quizzes',
+] as const;
 
 const AUTH_ENDPOINTS_SKIP_REFRESH = [
   '/auth/login',
