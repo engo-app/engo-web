@@ -19,7 +19,9 @@ import {
 
 interface LearningAppearanceCardProps {
   settings: MockUserSettings;
+  isSaving: boolean;
   onUpdate: (patch: Partial<MockUserSettings>) => void;
+  onSave: () => Promise<void>;
 }
 
 const SELECT_CLASS =
@@ -27,7 +29,9 @@ const SELECT_CLASS =
 
 export function LearningAppearanceCard({
   settings,
+  isSaving,
   onUpdate,
+  onSave,
 }: LearningAppearanceCardProps) {
   const handlePreviewVoice = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -246,9 +250,10 @@ export function LearningAppearanceCard({
           <Button
             type="button"
             variant="default"
-            onClick={() => toast.success('Đã lưu tùy chọn học tập & giao diện')}
+            disabled={isSaving}
+            onClick={() => void onSave()}
           >
-            Lưu tùy chọn
+            {isSaving ? 'Đang lưu...' : 'Lưu tùy chọn'}
           </Button>
         </div>
       </div>
