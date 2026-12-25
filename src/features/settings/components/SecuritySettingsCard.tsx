@@ -6,7 +6,11 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useLogoutMutation } from '@/features/auth/authApi';
+import {
+  useChangePasswordMutation,
+  useLogoutMutation,
+} from '@/features/auth/authApi';
+import { getApiErrorMessage } from '@/types/api';
 import {
   changePasswordSchema,
   type ChangePasswordValues,
@@ -69,6 +73,8 @@ function PasswordField({
 export function SecuritySettingsCard() {
   const navigate = useNavigate();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const [changePassword, { isLoading: isChangingPassword }] =
+    useChangePasswordMutation();
 
   const {
     register,
@@ -84,9 +90,17 @@ export function SecuritySettingsCard() {
     },
   });
 
-  const onSubmit = () => {
-    toast.success('Đổi mật khẩu thành công (chế độ xem trước UI)');
-    reset();
+  const onSubmit = async (values: ChangePasswordValues) => {
+    try {
+      await changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      }).unwrap();
+      toast.success('Đổi mật khẩu thành công');
+      reset();
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Không thể đổi mật khẩu'));
+    }
   };
 
   const handleLogout = async () => {
@@ -109,7 +123,10 @@ export function SecuritySettingsCard() {
         Tài khoản & Bảo mật
       </h2>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="mt-6 space-y-4"
+      >
         <PasswordField
           id="settings-current-password"
           label="Mật khẩu hiện tại"
@@ -136,8 +153,12 @@ export function SecuritySettingsCard() {
         </div>
 
         <div className="flex justify-end pt-2">
-          <Button type="submit" variant="default" disabled={isSubmitting}>
-            Đổi mật khẩu
+          <Button
+            type="submit"
+            variant="default"
+            disabled={isSubmitting || isChangingPassword}
+          >
+            {isChangingPassword ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
           </Button>
         </div>
       </form>

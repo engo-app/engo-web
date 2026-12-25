@@ -6,6 +6,10 @@ import type { AuthResponse, LoginPayload, RegisterPayload } from './types';
 interface LogoutResponse {
   message: string;
 }
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -78,6 +82,15 @@ export const authApi = baseApi.injectEndpoints({
         }
       },
     }),
+    changePassword: builder.mutation<LogoutResponse, ChangePasswordPayload>({
+      query: (body) => ({
+        url: '/auth/change-password',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
+        response.data,
+    }),
   }),
 });
 
@@ -86,4 +99,5 @@ export const {
   useRegisterMutation,
   useRefreshMutation,
   useLogoutMutation,
+  useChangePasswordMutation,
 } = authApi;

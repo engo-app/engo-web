@@ -1,6 +1,6 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Trash2, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,16 +15,19 @@ const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2MB
 interface ProfileSettingsCardProps {
   initialValues: ProfileSettingsValues;
   initialAvatarUrl: string | null;
-  onSaveProfile: (
-    values: ProfileSettingsValues,
-    avatarPreviewUrl: string | null,
-  ) => void;
+  isSaving: boolean;
+  isUploadingAvatar: boolean;
+  onSaveProfile: (values: ProfileSettingsValues) => Promise<void>;
+  onUploadAvatar: (file: File) => Promise<void>;
 }
 
 export function ProfileSettingsCard({
   initialValues,
   initialAvatarUrl,
+  isSaving,
+  isUploadingAvatar,
   onSaveProfile,
+  onUploadAvatar,
 }: ProfileSettingsCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(
@@ -35,16 +38,26 @@ export function ProfileSettingsCard({
   const {
     register,
     handleSubmit,
+    reset,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ProfileSettingsValues>({
     resolver: zodResolver(profileSettingsSchema),
     defaultValues: initialValues,
   });
 
-  const displayNameValue = watch('displayName');
-  const bioValue = watch('bio');
-  const avatarLetter = (displayNameValue.trim() || 'E').charAt(0).toUpperCase();
+  useEffect(() => {
+    reset(initialValues);
+  }, [
+    initialValues.displayName,
+    initialValues.username,
+    initialValues.bio,
+    reset,
+  ]);
+
+  useEffect(() => {
+    setAvatarPreviewUrl(initialAvatarUrl);
+  }, [initialAvatarUrl]);
 
   useEffect(() => {
     return () => {
@@ -54,7 +67,11 @@ export function ProfileSettingsCard({
     };
   }, [objectUrl]);
 
-  const handleAvatarChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const displayNameValue = watch('displayName');
+  const bioValue = watch('bio');
+  const avatarLetter = (displayNameValue.trim() || 'E').charAt(0).toUpperCase();
+
+  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -74,23 +91,20 @@ export function ProfileSettingsCard({
     }
     setObjectUrl(nextUrl);
     setAvatarPreviewUrl(nextUrl);
-    toast.success('Đã chọn ảnh đại diện xem trước');
-  };
 
-  const handleRemoveAvatar = () => {
-    if (objectUrl) {
-      URL.revokeObjectURL(objectUrl);
-      setObjectUrl(null);
-    }
-    setAvatarPreviewUrl(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    try {
+      await onUploadAvatar(file);
+    } catch {
+      setAvatarPreviewUrl(initialAvatarUrl);
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
-  const onSubmit = (values: ProfileSettingsValues) => {
-    onSaveProfile(values, avatarPreviewUrl);
-    toast.success('Đã lưu thay đổi hồ sơ cá nhân');
+  const onSubmit = async (values: ProfileSettingsValues) => {
+    await onSaveProfile(values);
   };
 
   return (
@@ -102,7 +116,7 @@ export function ProfileSettingsCard({
         Hồ sơ cá nhân
       </h2>
 
-      {/* Khung chọn & xem trước ảnh đại diện */}
+      {/* Khung chọn & upload ảnh đại diện */}
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-heading text-[20px] font-semibold text-primary-foreground">
           {avatarPreviewUrl ? (
@@ -121,28 +135,18 @@ export function ProfileSettingsCard({
             ref={fileInputRef}
             type="file"
             accept="image/png,image/jpeg,image/webp"
-            onChange={handleAvatarChange}
+            onChange={(event) => void handleAvatarChange(event)}
             className="hidden"
           />
           <Button
             type="button"
             variant="outline"
+            disabled={isUploadingAvatar}
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="size-3.5" strokeWidth={1.7} />
-            Tải ảnh lên
+            {isUploadingAvatar ? 'Đang tải lên...' : 'Tải ảnh lên'}
           </Button>
-          {avatarPreviewUrl && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={handleRemoveAvatar}
-              className="text-muted-foreground hover:text-destructive"
-            >
-              <Trash2 className="size-3.5" strokeWidth={1.7} />
-              Xóa ảnh
-            </Button>
-          )}
         </div>
         <p className="w-full text-xs text-muted-foreground sm:w-auto">
           PNG, JPG hoặc WebP · tối đa 2MB
@@ -150,7 +154,10 @@ export function ProfileSettingsCard({
       </div>
 
       {/* Form thông tin cơ bản */}
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-5">
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="mt-6 space-y-5"
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
@@ -182,16 +189,13 @@ export function ProfileSettingsCard({
             </label>
             <Input
               id="settings-username"
-              placeholder="minh_nguyen"
-              aria-invalid={Boolean(errors.username)}
-              className="h-10 rounded-lg border-border bg-background px-3.5 text-sm"
+              disabled
+              className="h-10 cursor-not-allowed rounded-lg border-border bg-muted/60 px-3.5 text-sm text-muted-foreground"
               {...register('username')}
             />
-            {errors.username && (
-              <p className="mt-1.5 text-xs text-destructive">
-                {errors.username.message}
-              </p>
-            )}
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Username cố định theo tài khoản
+            </p>
           </div>
         </div>
 
@@ -223,8 +227,8 @@ export function ProfileSettingsCard({
         </div>
 
         <div className="flex justify-end border-t border-border pt-5">
-          <Button type="submit" variant="default" disabled={isSubmitting}>
-            Lưu thay đổi
+          <Button type="submit" variant="default" disabled={isSaving}>
+            {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
           </Button>
         </div>
       </form>

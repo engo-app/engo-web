@@ -73,7 +73,30 @@ export const meApi = baseApi.injectEndpoints({
         }
       },
     }),
+    uploadAvatar: builder.mutation<MeUser, File>({
+      query: (file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return {
+          url: '/me/avatar',
+          method: 'POST',
+          body: formData,
+        };
+      },
+      transformResponse: (response: ApiSuccessResponse<MeUser>) =>
+        response.data,
+      invalidatesTags: ['Me'],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(meApi.util.upsertQueryData('getMe', undefined, data));
+        } catch {
+          // Lỗi sẽ được component bắt và hiện toast
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetMeQuery, useUpdateMeMutation } = meApi;
+export const { useGetMeQuery, useUpdateMeMutation, useUploadAvatarMutation } =
+  meApi;
