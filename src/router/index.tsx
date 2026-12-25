@@ -13,6 +13,7 @@ import { LandingPage } from '@/features/landing/LandingPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { LibraryPage } from '@/features/library/LibraryPage';
 import { SetEditorPage } from '@/features/sets/SetEditorPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { FlashcardsPage } from '@/features/study/FlashcardsPage';
 
 function ComingSoonPage({ title }: { title: string }) {
@@ -119,7 +120,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/settings',
-            element: <ComingSoonPage title="Cài đặt tài khoản" />,
+            element: <SettingsPage />,
           },
           {
             path: '/review',
