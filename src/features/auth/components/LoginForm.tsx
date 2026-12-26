@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -97,15 +97,12 @@ export function LoginForm() {
           >
             Mật khẩu
           </label>
-          <button
-            type="button"
-            onClick={() =>
-              toast.info('Tính năng Quên mật khẩu đang được phát triển')
-            }
-            className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground"
+          <Link
+            to="/forgot-password"
+            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
             Quên mật khẩu?
-          </button>
+          </Link>
         </div>
         <PasswordInput
           id="login-password"
