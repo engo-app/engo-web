@@ -15,6 +15,7 @@ import { LibraryPage } from '@/features/library/LibraryPage';
 import { SetEditorPage } from '@/features/sets/SetEditorPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { FlashcardsPage } from '@/features/study/FlashcardsPage';
+import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -72,6 +73,10 @@ export const router = createBrowserRouter([
         element: <FlashcardsPage />,
       },
       {
+        path: '/review',
+        element: <SrsReviewPage />,
+      },
+      {
         element: <WorkspaceLayout />,
         children: [
           {
@@ -121,10 +126,6 @@ export const router = createBrowserRouter([
           {
             path: '/settings',
             element: <SettingsPage />,
-          },
-          {
-            path: '/review',
-            element: <ComingSoonPage title="Ôn tập SRS hôm nay" />,
           },
           {
             path: '/ai/generate',
