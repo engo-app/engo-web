@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { getApiErrorMessage } from '@/types/api';
+import { useForgotPasswordMutation } from './authApi';
 import { AuthRecoveryShell } from './components/AuthRecoveryShell';
 import {
   forgotPasswordSchema,
@@ -15,7 +17,7 @@ import {
 
 export function ForgotPasswordPage() {
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-  const [isMockSubmitting, setIsMockSubmitting] = useState(false);
+  const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
 
   const {
     register,
@@ -30,11 +32,15 @@ export function ForgotPasswordPage() {
   });
 
   const onSubmit = async (values: ForgotPasswordFormValues) => {
-    setIsMockSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsMockSubmitting(false);
-    setSubmittedEmail(values.email);
-    toast.success('Đã gửi liên kết đặt lại mật khẩu (chế độ xem trước UI)');
+    try {
+      const response = await forgotPassword({ email: values.email }).unwrap();
+      setSubmittedEmail(values.email);
+      toast.success(response.message || 'Đã gửi hướng dẫn đặt lại mật khẩu');
+    } catch (error: unknown) {
+      toast.error(
+        getApiErrorMessage(error, 'Không thể gửi yêu cầu đặt lại mật khẩu'),
+      );
+    }
   };
 
   return (
@@ -114,6 +120,7 @@ export function ForgotPasswordPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="minh@example.com"
+                disabled={isLoading}
                 aria-invalid={Boolean(errors.email)}
                 className="h-11 rounded-full border-border bg-background px-3.5 text-sm placeholder:text-faint"
                 {...register('email')}
@@ -128,10 +135,10 @@ export function ForgotPasswordPage() {
             <Button
               type="submit"
               variant="default"
-              disabled={isMockSubmitting}
+              disabled={isLoading}
               className="h-10 w-full"
             >
-              {isMockSubmitting ? 'Đang gửi...' : 'Gửi liên kết đặt lại'}
+              {isLoading ? 'Đang gửi...' : 'Gửi liên kết đặt lại'}
             </Button>
           </form>
 

@@ -27,6 +27,9 @@ const AUTH_ENDPOINTS_SKIP_REFRESH = [
   '/auth/register',
   '/auth/refresh',
   '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/verify-email',
 ] as const;
 
 function getRequestUrl(args: string | FetchArgs): string {
