@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useAppSelector } from '@/store/hooks';
+import { getApiErrorMessage } from '@/types/api';
+import { useVerifyEmailMutation } from './authApi';
+import { selectIsAuthenticated } from './authSlice';
 import { AuthRecoveryShell } from './components/AuthRecoveryShell';
 
 type VerifyStatus = 'loading' | 'success' | 'error';
@@ -11,28 +15,55 @@ type VerifyStatus = 'loading' | 'success' | 'error';
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token')?.trim() ?? '';
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+
+  const [verifyEmail] = useVerifyEmailMutation();
+  const attemptedTokenRef = useRef<string | null>(null);
 
   const [status, setStatus] = useState<VerifyStatus>(
     token ? 'loading' : 'error',
+  );
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    token
+      ? null
+      : 'Liên kết xác thực email thiếu mã xác nhận hoặc không hợp lệ.',
   );
 
   useEffect(() => {
     if (!token) {
       setStatus('error');
+      setErrorMessage(
+        'Liên kết xác thực email thiếu mã xác nhận hoặc không hợp lệ.',
+      );
       return;
     }
 
+    if (attemptedTokenRef.current === token) {
+      return;
+    }
+    attemptedTokenRef.current = token;
+
     setStatus('loading');
-    const timer = window.setTimeout(() => {
-      setStatus('success');
-    }, 600);
+    setErrorMessage(null);
 
-    return () => window.clearTimeout(timer);
-  }, [token]);
-
-  const handleResendMock = () => {
-    toast.success('Đã gửi lại email xác thực (chế độ xem trước UI)');
-  };
+    verifyEmail({ token })
+      .unwrap()
+      .then((res) => {
+        setSuccessMessage(res.message);
+        setStatus('success');
+        toast.success(res.message || 'Xác thực email thành công!');
+      })
+      .catch((error: unknown) => {
+        const message = getApiErrorMessage(
+          error,
+          'Liên kết xác thực không hợp lệ hoặc đã hết hạn.',
+        );
+        setErrorMessage(message);
+        setStatus('error');
+        toast.error(message);
+      });
+  }, [token, verifyEmail]);
 
   return (
     <AuthRecoveryShell backTo="/" backLabel="Quay lại trang chủ">
@@ -64,30 +95,55 @@ export function VerifyEmailPage() {
               Xác thực email thành công!
             </h1>
             <p className="text-sm leading-[22px] text-muted-foreground">
-              Địa chỉ email của bạn đã được xác minh. Tài khoản của bạn đã sẵn
-              sàng sử dụng trọn vẹn các tính năng trên Engo.
+              {successMessage ??
+                'Địa chỉ email của bạn đã được xác minh. Tài khoản của bạn đã sẵn sàng sử dụng trọn vẹn các tính năng trên Engo.'}
             </p>
           </div>
 
           <div className="flex w-full flex-col gap-2.5">
-            <Link
-              to="/home"
-              className={cn(
-                buttonVariants({ variant: 'default' }),
-                'h-10 w-full',
-              )}
-            >
-              Bắt đầu học ngay
-            </Link>
-            <Link
-              to="/settings"
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'h-10 w-full',
-              )}
-            >
-              Đi tới Cài đặt tài khoản
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/home"
+                  className={cn(
+                    buttonVariants({ variant: 'default' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Bắt đầu học ngay
+                </Link>
+                <Link
+                  to="/settings"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Đi tới Cài đặt tài khoản
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={cn(
+                    buttonVariants({ variant: 'default' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Đăng nhập ngay
+                </Link>
+                <Link
+                  to="/"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Về trang chủ
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -103,29 +159,56 @@ export function VerifyEmailPage() {
               Liên kết xác thực không hợp lệ
             </h1>
             <p className="text-sm leading-[22px] text-muted-foreground">
-              Liên kết xác thực email thiếu mã xác nhận hoặc đã hết hạn. Vui
-              lòng gửi lại email xác thực mới.
+              {errorMessage ??
+                'Liên kết xác thực email thiếu mã xác nhận hoặc đã hết hạn.'}{' '}
+              Nếu cần liên kết mới, vui lòng đăng nhập lại hoặc liên hệ hỗ trợ.
             </p>
           </div>
 
           <div className="flex w-full flex-col gap-2.5">
-            <Button
-              type="button"
-              variant="default"
-              onClick={handleResendMock}
-              className="h-10 w-full"
-            >
-              Gửi lại email xác thực
-            </Button>
-            <Link
-              to="/login"
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'h-10 w-full',
-              )}
-            >
-              Quay lại trang đăng nhập
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/settings"
+                  className={cn(
+                    buttonVariants({ variant: 'default' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Đi tới Cài đặt tài khoản
+                </Link>
+                <Link
+                  to="/home"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Về trang tổng quan
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={cn(
+                    buttonVariants({ variant: 'default' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Quay lại trang đăng nhập
+                </Link>
+                <Link
+                  to="/register"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'h-10 w-full',
+                  )}
+                >
+                  Đăng ký tài khoản mới
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

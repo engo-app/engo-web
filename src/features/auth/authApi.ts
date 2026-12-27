@@ -10,6 +10,18 @@ export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;
 }
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
+  newPassword: string;
+}
+
+export interface VerifyEmailPayload {
+  token: string;
+}
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -91,6 +103,36 @@ export const authApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
         response.data,
     }),
+    forgotPassword: builder.mutation<LogoutResponse, ForgotPasswordPayload>({
+      query: (body) => ({
+        url: '/auth/forgot-password',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
+        response.data,
+    }),
+
+    resetPassword: builder.mutation<LogoutResponse, ResetPasswordPayload>({
+      query: (body) => ({
+        url: '/auth/reset-password',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
+        response.data,
+    }),
+
+    verifyEmail: builder.mutation<LogoutResponse, VerifyEmailPayload>({
+      query: (body) => ({
+        url: '/auth/verify-email',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
+        response.data,
+      invalidatesTags: ['Me'],
+    }),
   }),
 });
 
@@ -100,4 +142,7 @@ export const {
   useRefreshMutation,
   useLogoutMutation,
   useChangePasswordMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useVerifyEmailMutation,
 } = authApi;
