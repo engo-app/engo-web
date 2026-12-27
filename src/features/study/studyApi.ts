@@ -5,7 +5,7 @@ export type ReviewRating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY';
 
 export type CardProgressStatus = 'NEW' | 'LEARNING' | 'REVIEW' | 'MASTERED';
 
-export type StudyMode = 'FLASHCARD' | 'LEARN' | 'TEST' | 'MATCH' | 'REVIEW';
+export type StudyMode = 'FLASHCARDS' | 'LEARN' | 'TEST' | 'MATCH' | 'REVIEW';
 
 export interface CardProgressRecord {
   id: string;

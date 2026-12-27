@@ -24,10 +24,13 @@ function ComingSoonPage({ title }: { title: string }) {
         {title}
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Màn hình này sẽ được hoàn thiện ở các ticket tiếp theo trong Sprint.
+        Tính năng sắp ra mắt — cảm ơn bạn đã đồng hành cùng Engo.
       </p>
-      <Link to="/" className={`${buttonVariants({ variant: 'outline' })} mt-6`}>
-        Quay lại trang chủ
+      <Link
+        to="/home"
+        className={`${buttonVariants({ variant: 'outline' })} mt-6`}
+      >
+        Về trang tổng quan
       </Link>
     </div>
   );
