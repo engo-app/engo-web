@@ -18,6 +18,7 @@ import { LibraryPage } from '@/features/library/LibraryPage';
 import { SetEditorPage } from '@/features/sets/SetEditorPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { FlashcardsPage } from '@/features/study/FlashcardsPage';
+import { LearnPage } from '@/features/study/LearnPage';
 import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 
 function ComingSoonPage({ title }: { title: string }) {
@@ -89,6 +90,10 @@ export const router = createBrowserRouter([
       {
         path: '/sets/:id/flashcards',
         element: <FlashcardsPage />,
+      },
+      {
+        path: '/sets/:id/learn',
+        element: <LearnPage />,
       },
       {
         path: '/review',
