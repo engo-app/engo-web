@@ -4,6 +4,9 @@ import {
   ProtectedRoute,
 } from '@/components/layout/RouteGuards';
 import { AuthPage } from '@/features/auth/AuthPage';
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
+import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { createBrowserRouter, Link } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
@@ -42,6 +45,10 @@ export const router = createBrowserRouter([
         element: <LandingPage />,
       },
       {
+        path: '/verify-email',
+        element: <VerifyEmailPage />,
+      },
+      {
         element: <GuestOnlyRoute />,
         children: [
           {
@@ -51,6 +58,14 @@ export const router = createBrowserRouter([
           {
             path: '/register',
             element: <AuthPage mode="register" />,
+          },
+          {
+            path: '/forgot-password',
+            element: <ForgotPasswordPage />,
+          },
+          {
+            path: '/reset-password',
+            element: <ResetPasswordPage />,
           },
         ],
       },
