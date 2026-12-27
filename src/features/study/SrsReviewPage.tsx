@@ -1,27 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
+  BookOpen,
   Check,
   CheckCircle2,
   Flame,
   HelpCircle,
   Pencil,
   RotateCcw,
+  Sparkles,
   Star,
   Volume2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useGetMeQuery } from '@/features/user/meApi';
 import { cn } from '@/lib/utils';
+import { getApiErrorMessage } from '@/types/api';
 import { SrsInfoDialog } from './components/SrsInfoDialog';
 import { formatSrsInterval, SrsRatingBar } from './components/SrsRatingBar';
-import { MOCK_REVIEW_ITEMS } from './data/mockReviewCards';
-import type {
-  CardProgressStatus,
-  DueTodayItem,
-  ReviewRating,
+import {
+  useCreateStudySessionMutation,
+  useGetDueTodayQuery,
+  useReviewCardMutation,
+  useToggleCardStarMutation,
+  type CardProgressStatus,
+  type DueTodayItem,
+  type ReviewRating,
+  type SessionAnswerItem,
 } from './studyApi';
-import { isSpeechSupported, speakText, stopSpeaking } from './utils/tts';
+import {
+  isSpeechSupported,
+  speakText,
+  stopSpeaking,
+  type TtsAccent,
+} from './utils/tts';
 
 const SRS_GUIDE_DISMISSED_KEY = 'engo:srs-guide-dismissed';
 
@@ -89,9 +103,46 @@ function renderHighlightedExample(sentence: string, term: string) {
   );
 }
 
+function SrsReviewSkeleton() {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <header className="h-14 border-b border-border bg-background px-4 sm:px-8">
+        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4">
+          <div className="h-6 w-36 animate-pulse rounded bg-gallery" />
+          <div className="hidden h-2 w-60 animate-pulse rounded-full bg-gallery md:block" />
+          <div className="h-8 w-28 animate-pulse rounded-full bg-gallery" />
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center px-4 sm:px-6">
+        <div className="w-full max-w-[672px] space-y-4">
+          <div className="h-[340px] w-full animate-pulse rounded-2xl border border-border bg-background" />
+          <div className="h-12 w-full animate-pulse rounded-full bg-gallery" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export function SrsReviewPage() {
-  // ENGO-46 dùng mock queue; sang ENGO-76 sẽ thay bằng useGetDueTodayQuery()
-  const [queue, setQueue] = useState<DueTodayItem[]>(MOCK_REVIEW_ITEMS);
+  const [searchParams] = useSearchParams();
+  const setId = searchParams.get('setId') ?? undefined;
+
+  const { data: me } = useGetMeQuery();
+  const {
+    data: dueData,
+    isError,
+    isFetching,
+    refetch,
+  } = useGetDueTodayQuery(setId ? { setId } : undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+
+  const [reviewCard, { isLoading: isReviewing }] = useReviewCardMutation();
+  const [toggleCardStar] = useToggleCardStarMutation();
+  const [createStudySession] = useCreateStudySessionMutation();
+
+  // Snapshot danh sách thẻ đến hạn 1 lần đầu phiên để tránh RTK Query refetch làm nhảy index giữa chừng
+  const [sessionQueue, setSessionQueue] = useState<DueTodayItem[] | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isRevealed, setIsRevealed] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -119,19 +170,14 @@ export function SrsReviewPage() {
     }
   };
 
-  const [starredMap, setStarredMap] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(
-      MOCK_REVIEW_ITEMS.map((item) => [item.cardId, item.isStarred]),
-    ),
-  );
-  const [notesMap, setNotesMap] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      MOCK_REVIEW_ITEMS.map((item) => [item.cardId, item.card.note ?? '']),
-    ),
-  );
+  const [starredMap, setStarredMap] = useState<Record<string, boolean>>({});
+  const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
 
+  const [sessionRatings, setSessionRatings] = useState<
+    Record<string, ReviewRating>
+  >({});
   const [ratingCounts, setRatingCounts] = useState<
     Record<ReviewRating, number>
   >({
@@ -142,12 +188,19 @@ export function SrsReviewPage() {
   });
   const [againIds, setAgainIds] = useState<string[]>([]);
   const [durationSec, setDurationSec] = useState(0);
+  const [sessionStreak, setSessionStreak] = useState<number | null>(null);
   const [lastFeedback, setLastFeedback] = useState<LastGradeFeedback | null>(
     null,
   );
 
   const sessionStartRef = useRef<number>(0);
   const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (sessionQueue === null && dueData) {
+      setSessionQueue(dueData.items);
+    }
+  }, [sessionQueue, dueData]);
 
   useEffect(() => {
     sessionStartRef.current = Date.now();
@@ -159,6 +212,8 @@ export function SrsReviewPage() {
     };
   }, []);
 
+  const queue = useMemo(() => sessionQueue ?? [], [sessionQueue]);
+  const accent: TtsAccent = me?.profile?.ttsVoice ?? 'US';
   const totalCards = queue.length;
   const currentItem = queue[currentIndex] ?? null;
 
@@ -195,8 +250,8 @@ export function SrsReviewPage() {
       toast.info('Trình duyệt của bạn chưa hỗ trợ đọc phát âm TTS.');
       return;
     }
-    speakText(currentItem.card.term, 'US');
-  }, [currentItem]);
+    speakText(currentItem.card.term, accent);
+  }, [currentItem, accent]);
 
   const handleSpeakExample = useCallback(() => {
     if (!currentItem?.card.exampleSentence) return;
@@ -204,22 +259,33 @@ export function SrsReviewPage() {
       toast.info('Trình duyệt của bạn chưa hỗ trợ đọc phát âm TTS.');
       return;
     }
-    speakText(currentItem.card.exampleSentence, 'US');
-  }, [currentItem]);
+    speakText(currentItem.card.exampleSentence, accent);
+  }, [currentItem, accent]);
 
-  const handleToggleStar = () => {
+  const handleToggleStar = async () => {
     if (!currentItem) return;
     const cardId = currentItem.cardId;
-    setStarredMap((prev) => {
-      const next = !prev[cardId];
-      toast.success(next ? 'Đã đánh dấu sao thẻ' : 'Đã bỏ đánh dấu sao');
-      return { ...prev, [cardId]: next };
-    });
+    const prevValue = starredMap[cardId] ?? currentItem.isStarred;
+
+    setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
+
+    try {
+      const updated = await toggleCardStar(cardId).unwrap();
+      setStarredMap((prev) => ({ ...prev, [cardId]: updated.isStarred }));
+      toast.success(
+        updated.isStarred ? 'Đã đánh dấu sao thẻ' : 'Đã bỏ đánh dấu sao',
+      );
+    } catch (error) {
+      setStarredMap((prev) => ({ ...prev, [cardId]: prevValue }));
+      toast.error(
+        getApiErrorMessage(error, 'Không thể cập nhật đánh dấu sao.'),
+      );
+    }
   };
 
   const handleOpenNoteEditor = () => {
     if (!currentItem) return;
-    setNoteDraft(notesMap[currentItem.cardId] ?? '');
+    setNoteDraft(notesMap[currentItem.cardId] ?? currentItem.card.note ?? '');
     setIsEditingNote((prev) => {
       const next = !prev;
       if (next) {
@@ -240,52 +306,117 @@ export function SrsReviewPage() {
   };
 
   const handleRate = useCallback(
-    (rating: ReviewRating) => {
-      if (!currentItem || !isRevealed || isCompleted) return;
+    async (rating: ReviewRating) => {
+      if (!currentItem || !isRevealed || isCompleted || isReviewing) return;
       stopSpeaking();
 
-      setRatingCounts((prev) => ({
-        ...prev,
-        [rating]: prev[rating] + 1,
-      }));
+      try {
+        const result = await reviewCard({
+          cardId: currentItem.cardId,
+          rating,
+        }).unwrap();
 
-      if (rating === 'AGAIN') {
-        setAgainIds((prev) =>
-          prev.includes(currentItem.cardId)
-            ? prev
-            : [...prev, currentItem.cardId],
+        if (typeof result.currentStreak === 'number') {
+          setSessionStreak(result.currentStreak);
+        }
+
+        const nextRatings: Record<string, ReviewRating> = {
+          ...sessionRatings,
+          [currentItem.cardId]: rating,
+        };
+        setSessionRatings(nextRatings);
+
+        setRatingCounts((prev) => ({
+          ...prev,
+          [rating]: prev[rating] + 1,
+        }));
+
+        if (rating === 'AGAIN') {
+          setAgainIds((prev) =>
+            prev.includes(currentItem.cardId)
+              ? prev
+              : [...prev, currentItem.cardId],
+          );
+        }
+
+        setIsEditingNote(false);
+
+        // Phản hồi inline gọn nhẹ theo lịch hẹn thật trả về từ SM-2 backend
+        setLastFeedback({
+          term: currentItem.card.term,
+          rating,
+          intervalDays: result.progress.intervalDays,
+        });
+        if (feedbackTimerRef.current !== null) {
+          window.clearTimeout(feedbackTimerRef.current);
+        }
+        feedbackTimerRef.current = window.setTimeout(() => {
+          setLastFeedback(null);
+          feedbackTimerRef.current = null;
+        }, 2800);
+
+        const isLastCard = currentIndex >= totalCards - 1;
+        if (!isLastCard) {
+          setIsRevealed(false);
+          setCurrentIndex((prev) => prev + 1);
+          return;
+        }
+
+        const finalDurationSec = Math.max(
+          1,
+          Math.round((Date.now() - sessionStartRef.current) / 1000),
+        );
+        setDurationSec(finalDurationSec);
+        setIsCompleted(true);
+
+        const answers: SessionAnswerItem[] = queue.map((item) => {
+          const itemRating = nextRatings[item.cardId] ?? rating;
+          return {
+            cardId: item.cardId,
+            prompt: item.card.term,
+            correctAnswer: item.card.definition,
+            userAnswer: itemRating,
+            isCorrect: itemRating !== 'AGAIN',
+          };
+        });
+        const correctItems = answers.filter((item) => item.isCorrect).length;
+
+        void createStudySession({
+          setId,
+          mode: 'REVIEW',
+          totalItems: queue.length,
+          correctItems,
+          durationSec: finalDurationSec,
+          answers,
+        })
+          .unwrap()
+          .then((session) => {
+            if (typeof session.currentStreak === 'number') {
+              setSessionStreak(session.currentStreak);
+            }
+          })
+          .catch(() => {
+            // Không chặn màn tổng kết nếu lưu session phụ thất bại
+          });
+      } catch (error) {
+        toast.error(
+          getApiErrorMessage(error, 'Không thể lưu kết quả ôn tập thẻ này.'),
         );
       }
-
-      setIsEditingNote(false);
-
-      // Phản hồi inline gọn nhẹ về lịch hẹn vừa đặt cho thẻ trước
-      setLastFeedback({
-        term: currentItem.card.term,
-        rating,
-        intervalDays: currentItem.nextIntervals[rating],
-      });
-      if (feedbackTimerRef.current !== null) {
-        window.clearTimeout(feedbackTimerRef.current);
-      }
-      feedbackTimerRef.current = window.setTimeout(() => {
-        setLastFeedback(null);
-        feedbackTimerRef.current = null;
-      }, 2800);
-
-      const isLastCard = currentIndex >= totalCards - 1;
-      if (!isLastCard) {
-        setIsRevealed(false);
-        setCurrentIndex((prev) => prev + 1);
-        return;
-      }
-
-      setDurationSec(
-        Math.max(1, Math.round((Date.now() - sessionStartRef.current) / 1000)),
-      );
-      setIsCompleted(true);
     },
-    [currentItem, isRevealed, isCompleted, currentIndex, totalCards],
+    [
+      currentItem,
+      isRevealed,
+      isCompleted,
+      isReviewing,
+      reviewCard,
+      sessionRatings,
+      currentIndex,
+      totalCards,
+      queue,
+      createStudySession,
+      setId,
+    ],
   );
 
   // Phím tắt: Space (hiện đáp án), 1–4 (chấm độ khó sau khi đã hiện đáp án)
@@ -301,7 +432,7 @@ export function SrsReviewPage() {
         return;
       }
 
-      if (infoOpen || isCompleted || !currentItem) return;
+      if (infoOpen || isCompleted || !currentItem || isReviewing) return;
 
       if (event.code === 'Space') {
         event.preventDefault();
@@ -313,22 +444,22 @@ export function SrsReviewPage() {
 
       if (event.key === '1') {
         event.preventDefault();
-        handleRate('AGAIN');
+        void handleRate('AGAIN');
       } else if (event.key === '2') {
         event.preventDefault();
-        handleRate('HARD');
+        void handleRate('HARD');
       } else if (event.key === '3') {
         event.preventDefault();
-        handleRate('GOOD');
+        void handleRate('GOOD');
       } else if (event.key === '4') {
         event.preventDefault();
-        handleRate('EASY');
+        void handleRate('EASY');
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [infoOpen, isCompleted, currentItem, isRevealed, handleRate]);
+  }, [infoOpen, isCompleted, currentItem, isRevealed, isReviewing, handleRate]);
 
   const startNewRound = (items: DueTodayItem[]) => {
     stopSpeaking();
@@ -336,11 +467,12 @@ export function SrsReviewPage() {
       window.clearTimeout(feedbackTimerRef.current);
       feedbackTimerRef.current = null;
     }
-    setQueue(items);
+    setSessionQueue(items);
     setCurrentIndex(0);
     setIsRevealed(false);
     setIsEditingNote(false);
     setIsCompleted(false);
+    setSessionRatings({});
     setRatingCounts({ AGAIN: 0, HARD: 0, GOOD: 0, EASY: 0 });
     setAgainIds([]);
     setLastFeedback(null);
@@ -353,9 +485,49 @@ export function SrsReviewPage() {
     startNewRound(missedItems);
   };
 
-  const currentNote = currentItem ? (notesMap[currentItem.cardId] ?? '') : '';
+  if (isError && sessionQueue === null) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
+        <div className="flex size-12 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-destructive">
+          <AlertCircle className="size-6" strokeWidth={1.8} />
+        </div>
+        <h1 className="mt-4 font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">
+          Không thể tải danh sách thẻ cần ôn
+        </h1>
+        <p className="mt-1.5 max-w-[380px] text-sm text-muted-foreground">
+          Vui lòng kiểm tra kết nối mạng hoặc thử tải lại sau giây lát.
+        </p>
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            type="button"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <RotateCcw className="size-4" />
+            {isFetching ? 'Đang tải...' : 'Thử lại'}
+          </button>
+          <Link
+            to="/home"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground-soft transition-colors hover:bg-gallery hover:text-foreground"
+          >
+            Về trang tổng quan
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionQueue === null) {
+    return <SrsReviewSkeleton />;
+  }
+
+  const nextBatchItems = dueData?.items ?? [];
+  const currentNote = currentItem
+    ? (notesMap[currentItem.cardId] ?? currentItem.card.note ?? '')
+    : '';
   const isCurrentStarred = currentItem
-    ? Boolean(starredMap[currentItem.cardId])
+    ? (starredMap[currentItem.cardId] ?? currentItem.isStarred)
     : false;
   const currentMeta = currentItem
     ? [currentItem.card.ipa, currentItem.card.partOfSpeech]
@@ -426,7 +598,9 @@ export function SrsReviewPage() {
           />
         </div>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {isCompleted ? totalCards : currentIndex + 1} / {totalCards} thẻ
+          {totalCards === 0
+            ? '0 / 0 thẻ'
+            : `${isCompleted ? totalCards : currentIndex + 1} / ${totalCards} thẻ`}
         </span>
       </div>
 
@@ -437,8 +611,39 @@ export function SrsReviewPage() {
           isRevealed ? 'pt-15' : 'pt-20',
         )}
       >
-        {isCompleted || !currentItem ? (
-          /* Màn hình hoàn thành khi ôn hết thẻ trong ngày */
+        {totalCards === 0 ? (
+          /* Trạng thái trống khi hôm nay chưa có thẻ nào đến hạn */
+          <section className="w-full max-w-[520px] rounded-2xl border border-border bg-background p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <Sparkles className="size-7" strokeWidth={1.8} />
+            </div>
+
+            <h1 className="mt-4 font-heading text-2xl font-semibold tracking-[-0.025em] text-foreground">
+              Không có thẻ nào đến hạn hôm nay!
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Các từ bạn đã học đang được thuật toán SM-2 hẹn lịch cho những
+              ngày tới. Hãy mở một bộ thẻ trong Thư viện để học thêm từ mới nhé.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <Link
+                to="/library"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <BookOpen className="size-4" />
+                Đi tới Thư viện học thêm
+              </Link>
+              <Link
+                to="/home"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground-soft transition-colors hover:bg-gallery hover:text-foreground"
+              >
+                Về trang tổng quan
+              </Link>
+            </div>
+          </section>
+        ) : isCompleted || !currentItem ? (
+          /* Màn hình hoàn thành khi ôn hết thẻ trong phiên */
           <section className="w-full max-w-[520px] rounded-2xl border border-border bg-background p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand">
               <CheckCircle2 className="size-7" strokeWidth={1.8} />
@@ -459,7 +664,9 @@ export function SrsReviewPage() {
 
             <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-3.5 py-1 text-xs font-medium text-brand">
               <Flame className="size-3.5 fill-brand" />
-              Giữ vững nhịp ôn tập SRS mỗi ngày
+              {sessionStreak !== null && sessionStreak > 0
+                ? `Chuỗi học liên tiếp: ${sessionStreak} ngày`
+                : 'Giữ vững nhịp ôn tập SRS mỗi ngày'}
             </div>
 
             <div className="mt-6 grid grid-cols-4 gap-2 rounded-xl border border-border bg-canvas p-4 tabular-nums">
@@ -501,25 +708,39 @@ export function SrsReviewPage() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => startNewRound(MOCK_REVIEW_ITEMS)}
-                className={cn(
-                  'inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-medium transition-colors',
-                  againIds.length === 0
-                    ? 'bg-primary text-primary-foreground hover:opacity-90'
-                    : 'border border-border bg-background text-foreground hover:bg-gallery',
-                )}
-              >
-                <RotateCcw className="size-4" />
-                Ôn lại phiên mẫu ({MOCK_REVIEW_ITEMS.length} thẻ)
-              </button>
+              {nextBatchItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => startNewRound(nextBatchItems)}
+                  className={cn(
+                    'inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-medium transition-colors',
+                    againIds.length === 0
+                      ? 'bg-primary text-primary-foreground hover:opacity-90'
+                      : 'border border-border bg-background text-foreground hover:bg-gallery',
+                  )}
+                >
+                  <RotateCcw className="size-4" />
+                  Ôn tiếp đợt kế tiếp ({nextBatchItems.length} thẻ)
+                </button>
+              )}
 
               <Link
                 to="/home"
-                className="inline-flex h-11 w-full items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground-soft transition-colors hover:bg-gallery hover:text-foreground"
+                className={cn(
+                  'inline-flex h-11 w-full items-center justify-center rounded-full px-6 text-sm font-medium transition-colors',
+                  againIds.length === 0 && nextBatchItems.length === 0
+                    ? 'bg-primary text-primary-foreground hover:opacity-90'
+                    : 'border border-border bg-background text-foreground-soft hover:bg-gallery hover:text-foreground',
+                )}
               >
                 Về trang tổng quan
+              </Link>
+
+              <Link
+                to="/library"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground-soft transition-colors hover:bg-gallery hover:text-foreground"
+              >
+                Đi tới Thư viện
               </Link>
             </div>
           </section>
@@ -585,7 +806,7 @@ export function SrsReviewPage() {
 
                   <button
                     type="button"
-                    onClick={handleToggleStar}
+                    onClick={() => void handleToggleStar()}
                     aria-label={
                       isCurrentStarred
                         ? 'Bỏ đánh dấu sao'
@@ -723,7 +944,8 @@ export function SrsReviewPage() {
             {isRevealed ? (
               <SrsRatingBar
                 nextIntervals={currentItem.nextIntervals}
-                onRate={handleRate}
+                disabled={isReviewing}
+                onRate={(rating) => void handleRate(rating)}
               />
             ) : (
               <div className="space-y-3">

@@ -245,7 +245,7 @@ export function FlashcardsPage() {
 
       void createStudySession({
         setId: studySet?.id,
-        mode: 'FLASHCARD',
+        mode: 'FLASHCARDS',
         totalItems: deck.length,
         correctItems,
         durationSec,
