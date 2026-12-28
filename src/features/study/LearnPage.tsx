@@ -361,6 +361,15 @@ export function LearnPage() {
     }
     return Math.round((masteredCount / cards.length) * 100);
   }, [cards.length, modeFilter, familiarCount, masteredCount]);
+  const roundCompletedCount =
+    modeFilter === 'mixed' && round === 1
+      ? familiarCount + masteredCount
+      : masteredCount;
+
+  const progressLabel =
+    modeFilter === 'mixed'
+      ? `Vòng ${round} · ${roundCompletedCount} / ${cards.length}`
+      : `${masteredCount} / ${cards.length} thẻ`;
   const accuracyPercent =
     totalAttempts > 0
       ? Math.round((correctAttempts / totalAttempts) * 100)
@@ -397,7 +406,7 @@ export function LearnPage() {
               />
             </div>
             <span className="text-[13px] font-medium tracking-[-0.01em] text-muted-foreground tabular-nums">
-              Vòng {round} · {masteredCount} / {cards.length}
+              {progressLabel}
             </span>
           </div>
 
@@ -535,7 +544,7 @@ export function LearnPage() {
           />
         </div>
         <span className="text-xs font-medium text-muted-foreground tabular-nums">
-          Vòng {round} · {masteredCount}/{cards.length}
+          {progressLabel}
         </span>
       </div>
 
