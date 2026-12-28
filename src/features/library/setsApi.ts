@@ -19,6 +19,7 @@ export interface QuerySetsParams {
 }
 
 export interface CardInputPayload {
+  id?: string;
   term: string;
   definition: string;
   ipa?: string;
