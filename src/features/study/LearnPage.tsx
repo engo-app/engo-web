@@ -41,6 +41,60 @@ function createInitialMastery(
   }
   return map;
 }
+const LEARN_PREFS_STORAGE_KEY = 'engo:learn-prefs';
+
+interface LearnPrefs {
+  modeFilter: LearnModeFilter;
+  autoSpeak: boolean;
+}
+
+const LEARN_MODE_META: Record<
+  LearnModeFilter,
+  { label: string; description: string }
+> = {
+  mixed: {
+    label: 'Kết hợp',
+    description:
+      'Vòng 1 chọn 4 đáp án làm quen mặt chữ → Vòng 2 gõ từ tiếng Anh để thuộc chắc.',
+  },
+  mcq: {
+    label: '4 đáp án',
+    description:
+      'Chỉ hỏi trắc nghiệm 4 lựa chọn — đúng 1 lần là Đã thuộc, hợp ôn nhanh.',
+  },
+  typing: {
+    label: 'Gõ từ',
+    description:
+      'Chỉ hỏi gõ từ tiếng Anh — tập trung luyện chính tả và nhớ sâu.',
+  },
+};
+
+function loadLearnPrefs(): LearnPrefs {
+  try {
+    const raw = window.localStorage.getItem(LEARN_PREFS_STORAGE_KEY);
+    if (!raw) return { modeFilter: 'mixed', autoSpeak: false };
+    const parsed = JSON.parse(raw) as Partial<LearnPrefs>;
+    const modeFilter: LearnModeFilter =
+      parsed.modeFilter === 'mixed' ||
+      parsed.modeFilter === 'mcq' ||
+      parsed.modeFilter === 'typing'
+        ? parsed.modeFilter
+        : 'mixed';
+    const autoSpeak =
+      typeof parsed.autoSpeak === 'boolean' ? parsed.autoSpeak : false;
+    return { modeFilter, autoSpeak };
+  } catch {
+    return { modeFilter: 'mixed', autoSpeak: false };
+  }
+}
+
+function saveLearnPrefs(prefs: LearnPrefs): void {
+  try {
+    window.localStorage.setItem(LEARN_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn storage
+  }
+}
 
 export function LearnPage() {
   const { id } = useParams<{ id: string }>();
@@ -55,8 +109,13 @@ export function LearnPage() {
     return map;
   }, [cards]);
 
-  const [modeFilter, setModeFilter] = useState<LearnModeFilter>('mixed');
-  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [modeFilter, setModeFilter] = useState<LearnModeFilter>(
+    () => loadLearnPrefs().modeFilter,
+  );
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(
+    () => loadLearnPrefs().autoSpeak,
+  );
+  const [hoveredMode, setHoveredMode] = useState<LearnModeFilter | null>(null);
   const [accent, setAccent] = useState<TtsAccent>('US');
   const [optionsOpen, setOptionsOpen] = useState(false);
 
@@ -110,6 +169,11 @@ export function LearnPage() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [optionsOpen]);
+
+  // Lưu tùy chọn chế độ học & tự phát âm vào localStorage
+  useEffect(() => {
+    saveLearnPrefs({ modeFilter, autoSpeak });
+  }, [modeFilter, autoSpeak]);
 
   // Tự động phát âm khi chuyển câu (nếu người dùng bật)
   useEffect(() => {
@@ -289,8 +353,14 @@ export function LearnPage() {
     [cards, masteryMap],
   );
 
-  const progressPercent =
-    cards.length > 0 ? Math.round((masteredCount / cards.length) * 100) : 0;
+  const progressPercent = useMemo(() => {
+    if (cards.length === 0) return 0;
+    if (modeFilter === 'mixed') {
+      const completedSteps = familiarCount + masteredCount * 2;
+      return Math.round((completedSteps / (cards.length * 2)) * 100);
+    }
+    return Math.round((masteredCount / cards.length) * 100);
+  }, [cards.length, modeFilter, familiarCount, masteredCount]);
   const accuracyPercent =
     totalAttempts > 0
       ? Math.round((correctAttempts / totalAttempts) * 100)
@@ -331,49 +401,59 @@ export function LearnPage() {
             </span>
           </div>
 
-          {/* Phải: Nút Tùy chọn + popover */}
+          {/* Phải: Nút Chế độ + popover */}
           <div className="relative shrink-0" ref={optionsRef}>
             <button
               type="button"
-              onClick={() => setOptionsOpen((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium tracking-[-0.01em] text-foreground transition-colors hover:border-border-strong hover:bg-canvas"
+              onClick={() => {
+                setHoveredMode(null);
+                setOptionsOpen((prev) => !prev);
+              }}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3 text-[13px] font-medium tracking-[-0.01em] text-foreground transition-colors hover:border-border-strong hover:bg-canvas"
             >
               <SlidersHorizontal className="size-3.5" strokeWidth={1.8} />
-              <span>Tùy chọn</span>
+              <span>Chế độ: {LEARN_MODE_META[modeFilter].label}</span>
             </button>
 
             {optionsOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-border bg-background p-4 shadow-sm">
+              <div className="absolute right-0 mt-2 w-80 rounded-xl border border-border bg-background p-4 shadow-sm">
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground">
                       Dạng câu hỏi
                     </p>
-                    <div className="grid grid-cols-3 gap-1.5 rounded-full bg-track-pill p-1">
-                      {(
-                        [
-                          { id: 'mixed', label: 'Kết hợp' },
-                          { id: 'mcq', label: '4 đáp án' },
-                          { id: 'typing', label: 'Gõ từ' },
-                        ] as const
-                      ).map((opt) => (
+                    <div
+                      className="grid grid-cols-3 gap-1.5 rounded-full bg-track-pill p-1"
+                      onMouseLeave={() => setHoveredMode(null)}
+                    >
+                      {(['mixed', 'mcq', 'typing'] as const).map((modeId) => (
                         <button
-                          key={opt.id}
+                          key={modeId}
                           type="button"
-                          onClick={() => handleRestart(opt.id)}
+                          onMouseEnter={() => setHoveredMode(modeId)}
+                          onFocus={() => setHoveredMode(modeId)}
+                          onClick={() => handleRestart(modeId)}
                           className={cn(
-                            'rounded-full py-1.5 text-xs font-medium transition-colors',
-                            modeFilter === opt.id
+                            'cursor-pointer rounded-full py-1.5 text-xs font-medium transition-colors',
+                            modeFilter === modeId
                               ? 'bg-primary text-primary-foreground'
                               : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
-                          {opt.label}
+                          {LEARN_MODE_META[modeId].label}
                         </button>
                       ))}
                     </div>
-                  </div>
 
+                    <div className="rounded-lg border border-border bg-canvas px-3 py-2.5 text-xs leading-relaxed text-foreground-soft">
+                      <p>
+                        {LEARN_MODE_META[hoveredMode ?? modeFilter].description}
+                      </p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Đổi dạng câu hỏi sẽ bắt đầu lại vòng học.
+                      </p>
+                    </div>
+                  </div>
                   {ttsSupported && (
                     <>
                       <div className="flex items-center justify-between">
@@ -503,20 +583,20 @@ export function LearnPage() {
               </div>
             </div>
 
-            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            <div className="mt-7 flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => handleRestart()}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand px-5 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-5 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
               >
-                <RotateCcw className="size-4" strokeWidth={1.8} />
+                <RotateCcw className="size-4 shrink-0" strokeWidth={1.8} />
                 <span>Học lại từ đầu</span>
               </button>
               <Link
                 to={flashcardsHref}
                 className={cn(
                   buttonVariants({ variant: 'outline' }),
-                  'h-10 rounded-full px-5',
+                  'h-10 w-full whitespace-nowrap rounded-full px-5',
                 )}
               >
                 Chuyển sang Flashcards
@@ -525,7 +605,7 @@ export function LearnPage() {
                 to="/library"
                 className={cn(
                   buttonVariants({ variant: 'outline' }),
-                  'h-10 rounded-full px-5',
+                  'h-10 w-full whitespace-nowrap rounded-full px-5',
                 )}
               >
                 Về Thư viện
