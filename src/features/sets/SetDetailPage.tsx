@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Pencil, Share2, Trash2 } from 'lucide-react';
+import type { StudySetDetail } from '@/features/library/types';
+import type { TtsAccent } from '@/features/study/utils/tts';
+import { SetDetailSkeleton } from './components/SetDetailSkeleton';
+import { SetMiniFlashcard } from './components/SetMiniFlashcard';
+import { SetModeGrid } from './components/SetModeGrid';
+import { SetTermList } from './components/SetTermList';
+
+export interface SetDetailViewProps {
+  studySet: StudySetDetail;
+  accent?: TtsAccent;
+  starredMap: Record<string, boolean>;
+  isDeleting?: boolean;
+  onToggleStar: (cardId: string) => void;
+  onShare: () => void;
+  onConfirmDelete?: () => void;
+}
+
+export function SetDetailView({
+  studySet,
+  accent = 'US',
+  starredMap,
+  isDeleting = false,
+  onToggleStar,
+  onShare,
+  onConfirmDelete,
+}: SetDetailViewProps) {
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const visibilityLabel =
+    studySet.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư';
+  const metaParts = [
+    `${studySet.cardCount} thẻ`,
+    visibilityLabel,
+    studySet.cefrLevel ? `Trình độ ${studySet.cefrLevel}` : null,
+    studySet.owner?.username ? `tạo bởi @${studySet.owner.username}` : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="mx-auto w-full max-w-[1120px] space-y-6 px-4 py-8 sm:px-6">
+      {/* Breadcrumb + Header */}
+      <header className="space-y-3">
+        <nav
+          aria-label="Điều hướng"
+          className="flex items-center gap-2 text-xs text-muted-foreground"
+        >
+          <Link
+            to="/library"
+            className="transition-colors hover:text-foreground"
+          >
+            Thư viện
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="truncate text-foreground-soft">
+            {studySet.title}
+          </span>
+        </nav>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] break-words text-foreground sm:text-[28px]">
+              {studySet.title}
+            </h1>
+            <p className="text-xs text-muted-foreground tabular-nums sm:text-[13px]">
+              {metaParts.join(' · ')}
+            </p>
+            {studySet.description && (
+              <p className="max-w-[680px] pt-1 text-sm leading-relaxed text-foreground-soft">
+                {studySet.description}
+              </p>
+            )}
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {studySet.isOwner && (
+              <Link
+                to={`/sets/${studySet.id}/edit`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:bg-gallery"
+              >
+                <Pencil className="size-3.5" strokeWidth={1.7} />
+                Chỉnh sửa
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={onShare}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:bg-gallery"
+            >
+              <Share2 className="size-3.5" strokeWidth={1.7} />
+              Chia sẻ
+            </button>
+
+            {studySet.isOwner && onConfirmDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                aria-label="Xóa bộ thẻ"
+                title="Xóa bộ thẻ"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-xs font-medium text-destructive transition-colors hover:border-destructive/40 hover:bg-destructive/5"
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.7} />
+                <span className="hidden sm:inline">Xóa</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* 4 thẻ chọn chế độ học */}
+      <SetModeGrid setId={studySet.id} cardCount={studySet.cards.length} />
+
+      {/* Thẻ xem nhanh lật mặt */}
+      <SetMiniFlashcard cards={studySet.cards} accent={accent} />
+
+      {/* Danh sách thuật ngữ */}
+      <SetTermList
+        cards={studySet.cards}
+        starredMap={starredMap}
+        accent={accent}
+        onToggleStar={onToggleStar}
+      />
+
+      {/* Hộp thoại xác nhận xóa bộ thẻ */}
+      {confirmDeleteOpen && onConfirmDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-set-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <div className="w-full max-w-[400px] rounded-2xl border border-border bg-background p-6 shadow-xl">
+            <h2
+              id="delete-set-title"
+              className="font-heading text-lg font-semibold text-foreground"
+            >
+              Xóa bộ thẻ này?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Bộ thẻ{' '}
+              <strong className="text-foreground">“{studySet.title}”</strong> sẽ
+              bị xóa khỏi thư viện của bạn. Hành động này không thể hoàn tác.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-gallery disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={onConfirmDelete}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-destructive px-4 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SetDetailPage() {
+  // ENGO-34: dựng trọn bộ UI Frame 05 (không dùng mock data); ENGO-68 sẽ nối useGetSetByIdQuery
+  return <SetDetailSkeleton />;
+}

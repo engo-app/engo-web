@@ -19,6 +19,7 @@ import { SetEditorPage } from '@/features/sets/SetEditorPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { FlashcardsPage } from '@/features/study/FlashcardsPage';
 import { SrsReviewPage } from '@/features/study/SrsReviewPage';
+import { SetDetailPage } from '@/features/sets/SetDetailPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -111,7 +112,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/sets/:id',
-            element: <ComingSoonPage title="Chi tiết bộ thẻ" />,
+            element: <SetDetailPage />,
           },
           {
             path: '/sets/:id/edit',
