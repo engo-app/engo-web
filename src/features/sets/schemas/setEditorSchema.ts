@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const cardFormItemSchema = z.object({
+  cardId: z.string().optional(),
   term: z
     .string()
     .trim()

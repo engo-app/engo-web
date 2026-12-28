@@ -135,6 +135,7 @@ export function SetEditorPage({ mode }: SetEditorPageProps) {
       cards:
         existingSet.cards.length >= 2
           ? existingSet.cards.map((card) => ({
+              cardId: card.id,
               term: card.term,
               definition: card.definition,
               ipa: card.ipa ?? '',
@@ -164,6 +165,7 @@ export function SetEditorPage({ mode }: SetEditorPageProps) {
 
   const onSubmit = async (values: SetEditorFormValues) => {
     const cleanedCards: CardInputPayload[] = values.cards.map((card) => ({
+      ...(card.cardId ? { id: card.cardId } : {}),
       term: card.term.trim(),
       definition: card.definition.trim(),
       ...(card.ipa?.trim() ? { ipa: card.ipa.trim() } : {}),

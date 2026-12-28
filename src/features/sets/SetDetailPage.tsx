@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Pencil, Share2, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, Pencil, RotateCcw, Share2, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  useDeleteSetMutation,
+  useGetSetByIdQuery,
+} from '@/features/library/setsApi';
 import type { StudySetDetail } from '@/features/library/types';
+import { useToggleCardStarMutation } from '@/features/study/studyApi';
 import type { TtsAccent } from '@/features/study/utils/tts';
+import { useGetMeQuery } from '@/features/user/meApi';
+import { getApiErrorMessage } from '@/types/api';
 import { SetDetailSkeleton } from './components/SetDetailSkeleton';
 import { SetMiniFlashcard } from './components/SetMiniFlashcard';
 import { SetModeGrid } from './components/SetModeGrid';
@@ -169,6 +177,114 @@ export function SetDetailView({
 }
 
 export function SetDetailPage() {
-  // ENGO-34: dựng trọn bộ UI Frame 05 (không dùng mock data); ENGO-68 sẽ nối useGetSetByIdQuery
-  return <SetDetailSkeleton />;
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const { data: me } = useGetMeQuery();
+  const {
+    data: studySet,
+    isLoading,
+    isError,
+    isFetching,
+    error,
+    refetch,
+  } = useGetSetByIdQuery(id ?? '', { skip: !id });
+
+  const [toggleCardStar] = useToggleCardStarMutation();
+  const [deleteSet, { isLoading: isDeleting }] = useDeleteSetMutation();
+
+  const [starredMap, setStarredMap] = useState<Record<string, boolean>>({});
+
+  const accent: TtsAccent = me?.profile?.ttsVoice ?? 'US';
+
+  const handleToggleStar = async (cardId: string) => {
+    const prevValue = Boolean(starredMap[cardId]);
+    setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
+
+    try {
+      const updated = await toggleCardStar(cardId).unwrap();
+      setStarredMap((prev) => ({ ...prev, [cardId]: updated.isStarred }));
+    } catch (err) {
+      setStarredMap((prev) => ({ ...prev, [cardId]: prevValue }));
+      toast.error(getApiErrorMessage(err, 'Không thể cập nhật đánh dấu sao.'));
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success('Đã sao chép liên kết bộ thẻ');
+    } catch {
+      toast.info(
+        'Không thể tự sao chép, bạn hãy copy đường dẫn trên trình duyệt nhé.',
+      );
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!studySet) return;
+    try {
+      await deleteSet(studySet.id).unwrap();
+      toast.success('Đã xóa bộ thẻ');
+      void navigate('/library', { replace: true });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Không thể xóa bộ thẻ.'));
+    }
+  };
+
+  if (!id || isError) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
+        <div className="flex size-12 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-destructive">
+          <AlertCircle className="size-6" strokeWidth={1.8} />
+        </div>
+        <h1 className="mt-4 font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">
+          Không thể mở bộ thẻ
+        </h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {getApiErrorMessage(
+            error,
+            'Bộ thẻ có thể đã bị xóa hoặc bạn chưa có quyền truy cập.',
+          )}
+        </p>
+        <div className="mt-6 flex items-center gap-3">
+          {id && (
+            <button
+              type="button"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <RotateCcw className="size-4" />
+              Thử lại
+            </button>
+          )}
+          <Link
+            to="/library"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground-soft transition-colors hover:bg-gallery hover:text-foreground"
+          >
+            Về Thư viện
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || !studySet) {
+    return <SetDetailSkeleton />;
+  }
+
+  return (
+    <SetDetailView
+      studySet={studySet}
+      accent={accent}
+      starredMap={starredMap}
+      isDeleting={isDeleting}
+      onToggleStar={(cardId) => void handleToggleStar(cardId)}
+      onShare={() => void handleShare()}
+      onConfirmDelete={
+        studySet.isOwner ? () => void handleConfirmDelete() : undefined
+      }
+    />
+  );
 }
