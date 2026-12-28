@@ -1,14 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { buttonVariants } from '@/components/ui/button';
+import { useGetSetByIdQuery } from '@/features/library/setsApi';
+import { useGetMeQuery } from '@/features/user/meApi';
 import { cn } from '@/lib/utils';
+import { getApiErrorMessage } from '@/types/api';
 import {
   LearnQuestionCard,
   type LearnAnswerState,
 } from './components/LearnQuestionCard';
-import { MOCK_LEARN_SET } from './data/mockLearnSet';
+import {
+  useCreateStudySessionMutation,
+  useToggleCardStarMutation,
+  type SessionAnswerItem,
+} from './studyApi';
 import {
   buildMcqOptions,
   shuffleArray,
@@ -25,22 +39,6 @@ import {
   type TtsAccent,
 } from './utils/tts';
 
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  if (mins === 0) return `${secs} giây`;
-  return `${mins}p ${secs}s`;
-}
-
-function createInitialMastery(
-  cards: readonly LearnCard[],
-): Record<string, LearnMasteryLevel> {
-  const map: Record<string, LearnMasteryLevel> = {};
-  for (const card of cards) {
-    map[card.id] = 0;
-  }
-  return map;
-}
 const LEARN_PREFS_STORAGE_KEY = 'engo:learn-prefs';
 
 interface LearnPrefs {
@@ -96,10 +94,57 @@ function saveLearnPrefs(prefs: LearnPrefs): void {
   }
 }
 
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  if (mins === 0) return `${secs} giây`;
+  return `${mins}p ${secs}s`;
+}
+
+function createInitialMastery(
+  cards: readonly LearnCard[],
+): Record<string, LearnMasteryLevel> {
+  const map: Record<string, LearnMasteryLevel> = {};
+  for (const card of cards) {
+    map[card.id] = 0;
+  }
+  return map;
+}
+
+function LearnSkeleton() {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <header className="h-14 border-b border-border bg-background px-4 sm:px-8">
+        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4">
+          <div className="h-6 w-48 animate-pulse rounded bg-gallery" />
+          <div className="hidden h-2 w-60 animate-pulse rounded-full bg-gallery md:block" />
+          <div className="h-8 w-32 animate-pulse rounded-full bg-gallery" />
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+        <div className="h-[380px] w-full max-w-[672px] animate-pulse rounded-2xl border border-border bg-background" />
+        <div className="mt-6 h-4 w-72 animate-pulse rounded bg-gallery" />
+      </main>
+    </div>
+  );
+}
+
 export function LearnPage() {
   const { id } = useParams<{ id: string }>();
-  const studySet = MOCK_LEARN_SET;
-  const cards = studySet.cards;
+  const { data: me } = useGetMeQuery();
+  const {
+    data: studySet,
+    isLoading,
+    isError,
+  } = useGetSetByIdQuery(id ?? '', { skip: !id });
+
+  const [toggleCardStar] = useToggleCardStarMutation();
+  const [createStudySession] = useCreateStudySessionMutation();
+
+  const cards = useMemo<LearnCard[]>(
+    () => studySet?.cards ?? [],
+    [studySet?.cards],
+  );
 
   const cardById = useMemo(() => {
     const map = new Map<string, LearnCard>();
@@ -116,7 +161,7 @@ export function LearnPage() {
     () => loadLearnPrefs().autoSpeak,
   );
   const [hoveredMode, setHoveredMode] = useState<LearnModeFilter | null>(null);
-  const [accent, setAccent] = useState<TtsAccent>('US');
+  const [accentOverride, setAccentOverride] = useState<TtsAccent | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const [round, setRound] = useState(1);
@@ -130,10 +175,34 @@ export function LearnPage() {
   const [correctAttempts, setCorrectAttempts] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
   const [durationSec, setDurationSec] = useState(0);
+  const [sessionStreak, setSessionStreak] = useState<number | null>(null);
 
+  const initializedSetIdRef = useRef<string | null>(null);
   const startedAtRef = useRef<number>(Date.now());
+  const sessionAnswersRef = useRef<SessionAnswerItem[]>([]);
   const optionsRef = useRef<HTMLDivElement>(null);
   const ttsSupported = isSpeechSupported();
+
+  const accent: TtsAccent = accentOverride ?? me?.profile?.ttsVoice ?? 'US';
+
+  // Khởi tạo hàng chờ mỗi khi tải xong bộ thẻ mới
+  useEffect(() => {
+    if (!studySet) return;
+    if (initializedSetIdRef.current === studySet.id) return;
+    initializedSetIdRef.current = studySet.id;
+
+    setRound(1);
+    setMasteryMap(createInitialMastery(studySet.cards));
+    setQueue(studySet.cards.map((c) => c.id));
+    setAnswerState(null);
+    setTotalAttempts(0);
+    setCorrectAttempts(0);
+    setIsCompleted(false);
+    setDurationSec(0);
+    setSessionStreak(null);
+    sessionAnswersRef.current = [];
+    startedAtRef.current = Date.now();
+  }, [studySet]);
 
   const currentCardId = queue[0] ?? null;
   const currentCard = currentCardId
@@ -203,6 +272,8 @@ export function LearnPage() {
       setCorrectAttempts(0);
       setIsCompleted(false);
       setDurationSec(0);
+      setSessionStreak(null);
+      sessionAnswersRef.current = [];
       startedAtRef.current = Date.now();
       setOptionsOpen(false);
     },
@@ -211,48 +282,73 @@ export function LearnPage() {
 
   const handleSpeak = useCallback(() => {
     if (!currentCard) return;
+    if (!ttsSupported) {
+      toast.info('Trình duyệt của bạn chưa hỗ trợ đọc phát âm TTS.');
+      return;
+    }
     speakText(currentCard.term, accent);
-  }, [currentCard, accent]);
+  }, [currentCard, accent, ttsSupported]);
 
-  const handleToggleStar = useCallback(() => {
+  const handleToggleStar = useCallback(async () => {
     if (!currentCard) return;
-    setStarredMap((prev) => {
-      const next = !prev[currentCard.id];
-      toast.success(
-        next ? 'Đã đánh dấu sao từ vựng' : 'Đã bỏ đánh dấu sao từ vựng',
+    const cardId = currentCard.id;
+    const prevValue = Boolean(starredMap[cardId]);
+
+    setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
+
+    try {
+      const updated = await toggleCardStar(cardId).unwrap();
+      setStarredMap((prev) => ({ ...prev, [cardId]: updated.isStarred }));
+    } catch (error) {
+      setStarredMap((prev) => ({ ...prev, [cardId]: prevValue }));
+      toast.error(
+        getApiErrorMessage(error, 'Không thể cập nhật đánh dấu sao.'),
       );
-      return { ...prev, [currentCard.id]: next };
-    });
-  }, [currentCard]);
+    }
+  }, [currentCard, starredMap, toggleCardStar]);
 
   const handleSelectMcq = useCallback(
     (option: LearnOption) => {
-      if (answerState !== null) return;
+      if (answerState !== null || !currentCard) return;
       setTotalAttempts((prev) => prev + 1);
       if (option.isCorrect) {
         setCorrectAttempts((prev) => prev + 1);
       }
+      sessionAnswersRef.current.push({
+        cardId: currentCard.id,
+        prompt: currentCard.term,
+        correctAnswer: currentCard.definition,
+        userAnswer: option.text,
+        isCorrect: option.isCorrect,
+      });
       setAnswerState({
         isCorrect: option.isCorrect,
         selectedOptionId: option.id,
       });
     },
-    [answerState],
+    [answerState, currentCard],
   );
 
   const handleSubmitTyping = useCallback(
     (typedValue: string, isCorrect: boolean) => {
-      if (answerState !== null) return;
+      if (answerState !== null || !currentCard) return;
       setTotalAttempts((prev) => prev + 1);
       if (isCorrect) {
         setCorrectAttempts((prev) => prev + 1);
       }
+      sessionAnswersRef.current.push({
+        cardId: currentCard.id,
+        prompt: currentCard.definition,
+        correctAnswer: currentCard.term,
+        userAnswer: typedValue || '(Không nhớ)',
+        isCorrect,
+      });
       setAnswerState({
         isCorrect,
         typedAnswer: typedValue,
       });
     },
-    [answerState],
+    [answerState, currentCard],
   );
 
   const handleNext = useCallback(() => {
@@ -296,7 +392,7 @@ export function LearnPage() {
       return;
     }
 
-    // Hoàn thành toàn bộ bộ thẻ!
+    // Hoàn thành toàn bộ bộ thẻ → lưu StudySession lên Backend
     const elapsedSec = Math.max(
       1,
       Math.round((Date.now() - startedAtRef.current) / 1000),
@@ -304,7 +400,40 @@ export function LearnPage() {
     setDurationSec(elapsedSec);
     setQueue([]);
     setIsCompleted(true);
-  }, [currentCardId, answerState, masteryMap, modeFilter, queue, cards]);
+
+    const answers = sessionAnswersRef.current;
+    const totalItems = answers.length || cards.length;
+    const correctItems = answers.filter((item) => item.isCorrect).length;
+
+    void createStudySession({
+      setId: studySet?.id,
+      mode: 'LEARN',
+      totalItems,
+      correctItems,
+      durationSec: elapsedSec,
+      answers,
+    })
+      .unwrap()
+      .then((session) => {
+        if (typeof session.currentStreak === 'number') {
+          setSessionStreak(session.currentStreak);
+        }
+      })
+      .catch((error) => {
+        toast.error(
+          getApiErrorMessage(error, 'Không thể lưu lịch sử phiên học.'),
+        );
+      });
+  }, [
+    currentCardId,
+    answerState,
+    masteryMap,
+    modeFilter,
+    queue,
+    cards,
+    studySet?.id,
+    createStudySession,
+  ]);
 
   // Phím tắt 1–4 chọn đáp án MCQ & Enter để chuyển câu tiếp
   useEffect(() => {
@@ -361,6 +490,7 @@ export function LearnPage() {
     }
     return Math.round((masteredCount / cards.length) * 100);
   }, [cards.length, modeFilter, familiarCount, masteredCount]);
+
   const roundCompletedCount =
     modeFilter === 'mixed' && round === 1
       ? familiarCount + masteredCount
@@ -370,6 +500,7 @@ export function LearnPage() {
     modeFilter === 'mixed'
       ? `Vòng ${round} · ${roundCompletedCount} / ${cards.length}`
       : `${masteredCount} / ${cards.length} thẻ`;
+
   const accuracyPercent =
     totalAttempts > 0
       ? Math.round((correctAttempts / totalAttempts) * 100)
@@ -377,6 +508,82 @@ export function LearnPage() {
 
   const backHref = id ? `/sets/${id}` : '/library';
   const flashcardsHref = id ? `/sets/${id}/flashcards` : '/library';
+
+  if (isLoading) {
+    return <LearnSkeleton />;
+  }
+
+  if (isError || !studySet) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-background p-8">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-gallery text-muted-foreground">
+            <BookOpen className="size-5" strokeWidth={1.75} />
+          </div>
+          <h1 className="mt-4 font-heading text-xl font-semibold text-foreground">
+            Không tìm thấy bộ thẻ
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Bộ thẻ này có thể đã bị xóa hoặc bạn không có quyền truy cập.
+          </p>
+          <Link
+            to="/library"
+            className={cn(
+              buttonVariants({ variant: 'default' }),
+              'mt-6 h-10 rounded-full px-6',
+            )}
+          >
+            Quay lại Thư viện
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (cards.length < 2) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-background p-8">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-gallery text-muted-foreground">
+            <BookOpen className="size-5" strokeWidth={1.75} />
+          </div>
+          <h1 className="mt-4 font-heading text-xl font-semibold text-foreground">
+            Cần tối thiểu 2 thẻ để học thích ứng
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Bộ thẻ{' '}
+            <span className="font-medium text-foreground">
+              {studySet.title}
+            </span>{' '}
+            hiện có {cards.length} thẻ. Hãy bổ sung thêm thẻ từ vựng để bắt đầu
+            chế độ Learn.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            {studySet.isOwner && (
+              <Link
+                to={`/sets/${studySet.id}/edit`}
+                className={cn(
+                  buttonVariants({ variant: 'default' }),
+                  'h-10 w-full rounded-full px-5',
+                )}
+              >
+                Thêm thẻ vào bộ
+              </Link>
+            )}
+            <Link
+              to={backHref}
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'h-10 w-full rounded-full px-5',
+              )}
+            >
+              Quay lại
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -463,6 +670,7 @@ export function LearnPage() {
                       </p>
                     </div>
                   </div>
+
                   {ttsSupported && (
                     <>
                       <div className="flex items-center justify-between">
@@ -475,7 +683,7 @@ export function LearnPage() {
                           aria-checked={autoSpeak}
                           onClick={() => setAutoSpeak((prev) => !prev)}
                           className={cn(
-                            'relative h-5 w-9 rounded-full transition-colors',
+                            'relative h-5 w-9 cursor-pointer rounded-full transition-colors',
                             autoSpeak ? 'bg-primary' : 'bg-border-strong',
                           )}
                         >
@@ -502,9 +710,9 @@ export function LearnPage() {
                             <button
                               key={item.id}
                               type="button"
-                              onClick={() => setAccent(item.id)}
+                              onClick={() => setAccentOverride(item.id)}
                               className={cn(
-                                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                                'cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                                 accent === item.id
                                   ? 'bg-primary text-primary-foreground'
                                   : 'text-muted-foreground hover:text-foreground',
@@ -522,7 +730,7 @@ export function LearnPage() {
                     <button
                       type="button"
                       onClick={() => handleRestart()}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2 text-xs font-medium text-foreground transition-colors hover:bg-canvas"
+                      className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border py-2 text-xs font-medium text-foreground transition-colors hover:bg-canvas"
                     >
                       <RotateCcw className="size-3.5" strokeWidth={1.8} />
                       <span>Học lại từ đầu</span>
@@ -566,6 +774,13 @@ export function LearnPage() {
               </span>
               .
             </p>
+
+            {sessionStreak !== null && sessionStreak > 0 && (
+              <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-3.5 py-1.5 text-xs font-medium text-brand tabular-nums">
+                <Flame className="size-3.5" strokeWidth={2} />
+                <span>Chuỗi học tập: {sessionStreak} ngày liên tiếp</span>
+              </div>
+            )}
 
             <div className="mt-6 grid grid-cols-3 gap-3">
               <div className="rounded-xl border border-border bg-canvas p-3.5">
@@ -632,7 +847,9 @@ export function LearnPage() {
                 isStarred={Boolean(starredMap[currentCard.id])}
                 ttsSupported={ttsSupported}
                 onSpeak={handleSpeak}
-                onToggleStar={handleToggleStar}
+                onToggleStar={() => {
+                  void handleToggleStar();
+                }}
                 onSelectMcq={handleSelectMcq}
                 onSubmitTyping={handleSubmitTyping}
                 onNext={handleNext}

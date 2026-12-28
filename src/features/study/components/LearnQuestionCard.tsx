@@ -113,7 +113,7 @@ export function LearnQuestionCard({
               onClick={onSpeak}
               aria-label="Phát âm từ vựng"
               title="Phát âm từ vựng"
-              className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
             >
               <Volume2 className="size-4" strokeWidth={1.75} />
             </button>
@@ -125,7 +125,7 @@ export function LearnQuestionCard({
             aria-label={isStarred ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao'}
             title={isStarred ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao'}
             className={cn(
-              'flex size-8 items-center justify-center rounded-full border transition-colors',
+              'flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors',
               isStarred
                 ? 'border-brand/40 bg-brand-soft text-brand'
                 : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
@@ -184,7 +184,7 @@ export function LearnQuestionCard({
                 className={cn(
                   'flex min-h-[56px] w-full items-center justify-between gap-3 rounded-full border px-4 py-3.5 text-left text-sm transition-colors',
                   !isAnswered &&
-                    'border-border bg-background text-foreground hover:border-border-strong hover:bg-canvas',
+                    'cursor-pointer border-border bg-background text-foreground hover:border-border-strong hover:bg-canvas',
                   showCorrect && 'border-ok/30 bg-ok/5 font-semibold text-ok',
                   showWrong &&
                     'border-destructive/30 bg-destructive/5 text-destructive',
@@ -251,7 +251,7 @@ export function LearnQuestionCard({
                 <button
                   type="button"
                   onClick={handleGiveUp}
-                  className="font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  className="cursor-pointer font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
                   Không nhớ từ này
                 </button>
@@ -380,7 +380,7 @@ export function LearnQuestionCard({
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand px-5 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors hover:bg-brand-hover"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-5 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors hover:bg-brand-hover"
           >
             <span>
               {needsRetype && !hasRetypedCorrectly
