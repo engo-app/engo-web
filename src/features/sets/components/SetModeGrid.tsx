@@ -1,4 +1,10 @@
-import { ClipboardCheck, Layers, LayoutGrid, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ClipboardCheck,
+  Layers,
+  LayoutGrid,
+  Sparkles,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -6,6 +12,9 @@ interface SetModeGridProps {
   setId: string;
   cardCount: number;
 }
+
+const CARD_BASE_CLASS =
+  'group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-brand/50 hover:bg-brand-soft/25';
 
 export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
   const hasCards = cardCount > 0;
@@ -18,139 +27,109 @@ export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
     toast.info('Bộ thẻ chưa có thuật ngữ nào để học.');
   };
 
+  const launchModes = [
+    {
+      key: 'flashcards',
+      title: 'Flashcards',
+      subtitle: 'Lật thẻ ghi nhớ 3D',
+      to: `/sets/${setId}/flashcards`,
+      icon: Layers,
+      iconClass:
+        'bg-brand-soft text-brand group-hover:bg-brand group-hover:text-brand-foreground',
+    },
+    {
+      key: 'learn',
+      title: 'Học thích ứng (Learn)',
+      subtitle: 'Luyện 4 đáp án & gõ từ',
+      to: `/sets/${setId}/learn`,
+      icon: Sparkles,
+      iconClass:
+        'bg-gallery text-foreground group-hover:bg-brand group-hover:text-brand-foreground',
+    },
+    {
+      key: 'match',
+      title: 'Ghép thẻ (Match)',
+      subtitle: 'Ghép cặp tính giờ đua kỷ lục',
+      to: `/sets/${setId}/match`,
+      icon: LayoutGrid,
+      iconClass:
+        'bg-gallery text-foreground group-hover:bg-brand group-hover:text-brand-foreground',
+    },
+  ] as const;
+
   return (
-    <section
-      aria-label="Chọn chế độ học"
-      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
-    >
-      {/* 1. Flashcards (Primary cam) */}
-      {hasCards ? (
-        <Link
-          to={`/sets/${setId}/flashcards`}
-          className="group flex flex-col justify-between gap-4 rounded-2xl bg-brand p-5 text-brand-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:-translate-y-0.5 hover:bg-brand-hover"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-white/15">
-            <Layers className="size-4.5" strokeWidth={1.8} />
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em]">
-              Flashcards
-            </p>
-            <p className="mt-0.5 text-xs text-white/80">Lật thẻ ghi nhớ</p>
-          </div>
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={handleEmptyWarning}
-          className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl bg-brand/60 p-5 text-left text-brand-foreground"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-white/15">
-            <Layers className="size-4.5" strokeWidth={1.8} />
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em]">
-              Flashcards
-            </p>
-            <p className="mt-0.5 text-xs text-white/80">Lật thẻ ghi nhớ</p>
-          </div>
-        </button>
-      )}
+    <section aria-label="Chọn chế độ học" className="space-y-3">
+      <h2 className="text-xs font-semibold tracking-[-0.01em] text-muted-foreground">
+        Chọn chế độ học
+      </h2>
 
-      {/* 2. Học thích ứng (Learn) */}
-      {hasCards ? (
-        <Link
-          to={`/sets/${setId}/learn`}
-          className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:bg-canvas/50"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-            <Sparkles className="size-4.5" strokeWidth={1.7} />
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-              Học thích ứng (Learn)
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Luyện đến khi thuộc
-            </p>
-          </div>
-        </Link>
-      ) : (
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {launchModes.map((mode) => {
+          const Icon = mode.icon;
+          const content = (
+            <>
+              <div className="flex items-center justify-between">
+                <div
+                  className={`flex size-9 items-center justify-center rounded-xl transition-colors ${mode.iconClass}`}
+                >
+                  <Icon className="size-4.5" strokeWidth={1.75} />
+                </div>
+                <ArrowUpRight
+                  className="size-4 text-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
+                  strokeWidth={1.8}
+                />
+              </div>
+              <div>
+                <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
+                  {mode.title}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {mode.subtitle}
+                </p>
+              </div>
+            </>
+          );
+
+          return hasCards ? (
+            <Link key={mode.key} to={mode.to} className={CARD_BASE_CLASS}>
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={mode.key}
+              type="button"
+              onClick={handleEmptyWarning}
+              className={`${CARD_BASE_CLASS} cursor-pointer opacity-70`}
+            >
+              {content}
+            </button>
+          );
+        })}
+
+        {/* 4. Kiểm tra (Test) — sắp ra mắt ở ENGO-40 */}
         <button
           type="button"
-          onClick={handleEmptyWarning}
-          className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left opacity-70"
+          onClick={() => handleComingSoon('Kiểm tra (Test)')}
+          className="group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-dashed border-border bg-background/80 p-5 text-left transition-all hover:border-border-strong hover:bg-background"
         >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-            <Sparkles className="size-4.5" strokeWidth={1.7} />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-muted-foreground">
+              <ClipboardCheck className="size-4.5" strokeWidth={1.7} />
+            </div>
+            <span className="rounded-full border border-border bg-canvas px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              Sắp ra mắt
+            </span>
           </div>
           <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-              Học thích ứng (Learn)
+            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground-soft">
+              Kiểm tra (Test)
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Luyện đến khi thuộc
+              Tự sinh đề chấm điểm
             </p>
           </div>
         </button>
-      )}
-
-      {/* 3. Kiểm tra (Test) */}
-      <button
-        type="button"
-        onClick={() => handleComingSoon('Kiểm tra (Test)')}
-        className="group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:bg-canvas/50"
-      >
-        <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-          <ClipboardCheck className="size-4.5" strokeWidth={1.7} />
-        </div>
-        <div>
-          <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-            Kiểm tra (Test)
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Tự sinh đề chấm điểm
-          </p>
-        </div>
-      </button>
-
-      {/* 4. Ghép thẻ (Match) */}
-      {hasCards ? (
-        <Link
-          to={`/sets/${setId}/match`}
-          className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:bg-canvas/50"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-            <LayoutGrid className="size-4.5" strokeWidth={1.7} />
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-              Ghép thẻ (Match)
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Ghép cặp tính giờ
-            </p>
-          </div>
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={handleEmptyWarning}
-          className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left opacity-70"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-            <LayoutGrid className="size-4.5" strokeWidth={1.7} />
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-              Ghép thẻ (Match)
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Ghép cặp tính giờ
-            </p>
-          </div>
-        </button>
-      )}
+      </div>
     </section>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { selectCurrentUser } from '@/features/auth/authSlice';
 import {
   type CefrLevel,
@@ -270,26 +271,16 @@ export function OnboardingPage() {
                     Thời gian học mỗi ngày
                   </span>
 
-                  <div className="inline-flex w-fit items-center rounded-full bg-track-pill p-1">
-                    {DAILY_MINUTES_OPTIONS.map((minutes) => {
-                      const isActive = dailyMinutesGoal === minutes;
-                      return (
-                        <button
-                          key={minutes}
-                          type="button"
-                          onClick={() => setDailyMinutesGoal(minutes)}
-                          className={cn(
-                            'cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors',
-                            isActive
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-foreground-soft hover:text-foreground',
-                          )}
-                        >
-                          {minutes} phút
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Thời gian học mỗi ngày"
+                    value={dailyMinutesGoal}
+                    onChange={setDailyMinutesGoal}
+                    buttonClassName="px-4"
+                    options={DAILY_MINUTES_OPTIONS.map((minutes) => ({
+                      value: minutes,
+                      label: `${minutes} phút`,
+                    }))}
+                  />
                 </div>
               </div>
             </>

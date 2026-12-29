@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { buttonVariants } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/types/api';
 import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog';
@@ -254,37 +255,20 @@ export function LibraryPage() {
 
       {/* Filter Tabs + Search + Sort */}
       <section className="mt-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div
-          role="tablist"
-          aria-label="Lọc thư viện"
-          className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full bg-track-pill p-1"
-        >
-          {LIBRARY_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  if (tab.id === 'quizzes' || tab.id === 'folders') {
-                    setSelectedFolderId(null);
-                  }
-                }}
-                className={cn(
-                  'cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors',
-                  isActive
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-foreground-soft hover:text-foreground',
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          ariaLabel="Lọc thư viện"
+          value={activeTab}
+          options={LIBRARY_TABS.map((tab) => ({
+            value: tab.id,
+            label: tab.label,
+          }))}
+          onChange={(nextTab) => {
+            setActiveTab(nextTab);
+            if (nextTab === 'quizzes' || nextTab === 'folders') {
+              setSelectedFolderId(null);
+            }
+          }}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:w-64">
@@ -482,12 +466,16 @@ export function LibraryPage() {
             <h2 className="mt-4 font-heading text-lg font-semibold text-foreground">
               {debouncedSearch || selectedFolder
                 ? 'Không tìm thấy học phần nào phù hợp'
-                : 'Thư viện của bạn còn trống'}
+                : activeTab === 'quizzes'
+                  ? 'Bạn chưa có bộ đề nào'
+                  : 'Thư viện của bạn còn trống'}
             </h2>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
               {debouncedSearch || selectedFolder
                 ? 'Thử đổi từ khóa tìm kiếm hoặc bỏ lọc thư mục để xem toàn bộ học phần.'
-                : 'Bắt đầu tạo bộ thẻ từ vựng đầu tiên để học với Flashcards, Trắc nghiệm và SRS.'}
+                : activeTab === 'quizzes'
+                  ? 'Bắt đầu tạo bộ đề trắc nghiệm đầu tiên để luyện tập và tự chấm điểm.'
+                  : 'Bắt đầu tạo bộ thẻ từ vựng đầu tiên để học với Flashcards, Trắc nghiệm và SRS.'}
             </p>
             {!debouncedSearch && !selectedFolder && (
               <Link

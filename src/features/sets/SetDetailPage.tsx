@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, Pencil, RotateCcw, Share2, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Pencil,
+  RotateCcw,
+  Share2,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useDeleteSetMutation,
@@ -39,49 +46,70 @@ export function SetDetailView({
 
   const visibilityLabel =
     studySet.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư';
-  const metaParts = [
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, studySet.progressPercent ?? 0),
+  );
+  const hasMasteryInfo = typeof studySet.masteredCount === 'number';
+  const secondaryMeta = [
     `${studySet.cardCount} thẻ`,
     visibilityLabel,
-    studySet.cefrLevel ? `Trình độ ${studySet.cefrLevel}` : null,
-    studySet.owner?.username ? `tạo bởi @${studySet.owner.username}` : null,
-    typeof studySet.masteredCount === 'number'
-      ? `${studySet.masteredCount}/${studySet.cardCount} đã thuộc (${studySet.progressPercent ?? 0}%)`
-      : null,
+    studySet.owner?.username ? `@${studySet.owner.username}` : null,
   ].filter(Boolean);
 
   return (
     <div className="mx-auto w-full max-w-[1120px] space-y-6 px-4 py-8 sm:px-6">
-      {/* Breadcrumb + Header */}
+      {/* Back link + Header */}
       <header className="space-y-3">
-        <nav
-          aria-label="Điều hướng"
-          className="flex items-center gap-2 text-xs text-muted-foreground"
+        <Link
+          to="/library"
+          className="group inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Link
-            to="/library"
-            className="transition-colors hover:text-foreground"
-          >
-            Thư viện
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground-soft">
-            {studySet.title}
-          </span>
-        </nav>
+          <ArrowLeft
+            className="size-3.5 transition-transform group-hover:-translate-x-0.5"
+            strokeWidth={1.8}
+          />
+          Thư viện
+        </Link>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-2">
             <h1 className="font-heading text-2xl font-semibold tracking-[-0.025em] break-words text-foreground sm:text-[28px]">
               {studySet.title}
             </h1>
-            <p className="text-xs text-muted-foreground tabular-nums sm:text-[13px]">
-              {metaParts.join(' · ')}
-            </p>
+
             {studySet.description && (
-              <p className="max-w-[680px] pt-1 text-sm leading-relaxed text-foreground-soft">
+              <p className="max-w-[680px] text-sm leading-relaxed text-foreground-soft">
                 {studySet.description}
               </p>
             )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs tabular-nums">
+              {studySet.cefrLevel && (
+                <span className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 font-medium text-foreground">
+                  {studySet.cefrLevel}
+                </span>
+              )}
+
+              {hasMasteryInfo && (
+                <span
+                  className={
+                    progressPercent === 100
+                      ? 'inline-flex items-center rounded-full border border-ok/30 bg-ok/10 px-2.5 py-0.5 font-medium text-ok'
+                      : progressPercent > 0
+                        ? 'inline-flex items-center rounded-full border border-brand/25 bg-brand-soft px-2.5 py-0.5 font-medium text-brand'
+                        : 'inline-flex items-center rounded-full border border-border bg-canvas px-2.5 py-0.5 font-medium text-muted-foreground'
+                  }
+                >
+                  {studySet.masteredCount}/{studySet.cardCount} đã thuộc ·{' '}
+                  {progressPercent}%
+                </span>
+              )}
+
+              <span className="text-muted-foreground">
+                {secondaryMeta.join(' · ')}
+              </span>
+            </div>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">

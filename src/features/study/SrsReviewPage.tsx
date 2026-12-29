@@ -154,7 +154,7 @@ export function SrsReviewPage() {
       return false;
     }
   });
-  const [infoOpen, setInfoOpen] = useState(() => !dontShowGuideAgain);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const handleToggleDontShowGuideAgain = (checked: boolean) => {
     setDontShowGuideAgain(checked);
@@ -199,8 +199,11 @@ export function SrsReviewPage() {
   useEffect(() => {
     if (sessionQueue === null && dueData) {
       setSessionQueue(dueData.items);
+      if (dueData.items.length > 0 && !dontShowGuideAgain) {
+        setInfoOpen(true);
+      }
     }
-  }, [sessionQueue, dueData]);
+  }, [sessionQueue, dueData, dontShowGuideAgain]);
 
   useEffect(() => {
     sessionStartRef.current = Date.now();
@@ -242,7 +245,7 @@ export function SrsReviewPage() {
       ? Math.round(
           ((isCompleted ? totalCards : currentIndex + 1) / totalCards) * 100,
         )
-      : 100;
+      : 0;
 
   const handleSpeak = useCallback(() => {
     if (!currentItem) return;

@@ -87,10 +87,10 @@ export function WorkspaceLayout() {
                   to={tab.to}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex h-full items-center border-b-2 text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap transition-colors',
+                      'inline-flex h-full items-center border-t-2 border-b-2 border-t-transparent text-sm font-medium tracking-[-0.01em] whitespace-nowrap transition-colors',
                       isActive
-                        ? 'border-foreground text-foreground'
-                        : 'border-transparent text-foreground-soft hover:text-foreground',
+                        ? 'border-b-foreground text-foreground'
+                        : 'border-b-transparent text-foreground-soft hover:text-foreground',
                     )
                   }
                 >
@@ -104,7 +104,7 @@ export function WorkspaceLayout() {
           <div className="flex items-center gap-3">
             <div
               title="Chuỗi ngày học liên tiếp"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-[13px] font-medium tracking-[-0.01em] text-foreground tabular-nums"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium tracking-[-0.01em] text-foreground tabular-nums"
             >
               <Flame
                 className="size-3.5 fill-brand text-brand"
@@ -114,14 +114,14 @@ export function WorkspaceLayout() {
             </div>
 
             {/* Avatar + Dropdown */}
-            <div ref={avatarMenuRef} className="relative">
+            <div ref={avatarMenuRef} className="relative flex items-center">
               <button
                 type="button"
                 aria-label={`Tài khoản ${displayName}`}
                 aria-expanded={isAvatarMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setIsAvatarMenuOpen((prev) => !prev)}
-                className="inline-flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                className="flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
                 {user?.profile?.avatarUrl ? (
                   <img

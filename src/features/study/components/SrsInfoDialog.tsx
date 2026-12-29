@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Brain, Clock, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/utils';
 
 interface SrsInfoDialogProps {
@@ -458,40 +459,18 @@ export function SrsInfoDialog({
         </div>
 
         {/* Mobile 2-tab pill switcher (ẩn trên Desktop lg: để hiển thị song song 2 cột không cần scroll) */}
-        <div
-          role="tablist"
-          aria-label="Chuyển mục hướng dẫn SRS"
-          className="mt-3 grid grid-cols-2 rounded-full bg-track-pill p-1 lg:hidden"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'chart'}
-            onClick={() => setMobileTab('chart')}
-            className={cn(
-              'cursor-pointer rounded-full py-1.5 text-xs font-medium transition-colors',
-              mobileTab === 'chart'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-foreground-soft hover:text-foreground',
-            )}
-          >
-            Biểu đồ SM-2
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'rules'}
-            onClick={() => setMobileTab('rules')}
-            className={cn(
-              'cursor-pointer rounded-full py-1.5 text-xs font-medium transition-colors',
-              mobileTab === 'rules'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-foreground-soft hover:text-foreground',
-            )}
-          >
-            Tác dụng &amp; Cách chấm
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Chuyển mục hướng dẫn SRS"
+          size="sm"
+          fullWidth
+          value={mobileTab}
+          onChange={setMobileTab}
+          className="mt-3 lg:hidden"
+          options={[
+            { value: 'chart', label: 'Biểu đồ SM-2' },
+            { value: 'rules', label: 'Tác dụng & Cách chấm' },
+          ]}
+        />
 
         {/* Nội dung chính: Mobile chia 2 tab gọn không scroll | Desktop hiển thị song song 2 cột */}
         <div className="mt-3 grid grid-cols-1 gap-4 sm:mt-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

@@ -19,9 +19,9 @@ import type { ProfileSettingsValues } from './schemas/settingsSchemas';
 
 const SETTINGS_NAV_ITEMS = [
   { id: 'profile', label: 'Hồ sơ cá nhân', href: '#profile' },
-  { id: 'security', label: 'Tài khoản & Bảo mật', href: '#security' },
   { id: 'learning', label: 'Học tập & Giọng đọc', href: '#learning' },
   { id: 'appearance', label: 'Giao diện', href: '#appearance' },
+  { id: 'security', label: 'Tài khoản & Bảo mật', href: '#security' },
   { id: 'notifications', label: 'Thông báo & Email', href: '#notifications' },
 ] as const;
 

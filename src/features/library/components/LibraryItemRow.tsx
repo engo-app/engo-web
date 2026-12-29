@@ -38,9 +38,6 @@ export function LibraryItemRow({
   const detailPath = isSet
     ? `/sets/${item.data.id}`
     : `/quizzes/${item.data.id}`;
-  const studyPath = isSet
-    ? `/sets/${item.data.id}/flashcards`
-    : `/quizzes/${item.data.id}`;
   const editPath = isSet
     ? `/sets/${item.data.id}/edit`
     : `/quizzes/${item.data.id}/edit`;
@@ -116,7 +113,7 @@ export function LibraryItemRow({
 
         <div className="flex items-center gap-2">
           <Link
-            to={studyPath}
+            to={detailPath}
             className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-1.5 text-[13px] font-medium tracking-[-0.01em] text-foreground transition-colors hover:border-border-strong hover:bg-gallery"
           >
             {actionLabel}
