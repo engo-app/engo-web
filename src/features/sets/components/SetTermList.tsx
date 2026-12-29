@@ -9,7 +9,7 @@ import {
 } from '@/features/study/utils/tts';
 import { cn } from '@/lib/utils';
 
-type TermFilter = 'all' | 'starred';
+type TermFilter = 'all' | 'unmastered' | 'starred';
 
 interface SetTermListProps {
   cards: CardItem[];
@@ -26,12 +26,20 @@ export function SetTermList({
 }: SetTermListProps) {
   const [filter, setFilter] = useState<TermFilter>('all');
 
+  const unmasteredCount = useMemo(
+    () => cards.filter((card) => card.progressStatus !== 'MASTERED').length,
+    [cards],
+  );
+
   const starredCount = useMemo(
     () => cards.filter((card) => Boolean(starredMap[card.id])).length,
     [cards, starredMap],
   );
 
   const visibleCards = useMemo(() => {
+    if (filter === 'unmastered') {
+      return cards.filter((card) => card.progressStatus !== 'MASTERED');
+    }
     if (filter === 'starred') {
       return cards.filter((card) => Boolean(starredMap[card.id]));
     }
@@ -54,7 +62,7 @@ export function SetTermList({
           Danh sách thuật ngữ ({cards.length})
         </h2>
 
-        <div className="inline-flex w-fit items-center rounded-full bg-track-pill p-1">
+        <div className="inline-flex w-fit flex-wrap items-center rounded-full bg-track-pill p-1">
           <button
             type="button"
             onClick={() => setFilter('all')}
@@ -66,6 +74,18 @@ export function SetTermList({
             )}
           >
             Tất cả ({cards.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('unmastered')}
+            className={cn(
+              'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums',
+              filter === 'unmastered'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            Chưa thuộc ({unmasteredCount})
           </button>
           <button
             type="button"
@@ -88,7 +108,9 @@ export function SetTermList({
           <p className="text-sm font-medium text-foreground">
             {filter === 'starred'
               ? 'Bạn chưa đánh dấu sao thuật ngữ nào.'
-              : 'Bộ thẻ này chưa có thuật ngữ nào.'}
+              : filter === 'unmastered'
+                ? 'Tuyệt vời! Bạn đã thuộc hết tất cả thuật ngữ trong bộ thẻ này.'
+                : 'Bộ thẻ này chưa có thuật ngữ nào.'}
           </p>
           {filter === 'starred' && (
             <p className="mt-1 text-xs text-muted-foreground">

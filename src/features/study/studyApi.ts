@@ -1,5 +1,6 @@
 import { baseApi } from '@/store/baseApi';
 import type { ApiSuccessResponse } from '@/types/api';
+import type { CefrLevel } from '@/features/user/meApi';
 
 export type ReviewRating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY';
 
@@ -60,9 +61,20 @@ export interface DueTodayItem {
   nextIntervals: Record<ReviewRating, number>;
 }
 
-export interface DueTodayResponse {
-  totalDue: number;
-  items: DueTodayItem[];
+export interface WeeklyDayItem {
+  label: string;
+  date: string;
+  state: 'done' | 'today' | 'upcoming';
+}
+
+export interface ContinueSetItem {
+  id: string;
+  title: string;
+  cardCount: number;
+  masteredCount: number;
+  progressPercent: number;
+  cefrLevel: CefrLevel | null;
+  lastStudiedAt: string | null;
 }
 
 export interface StudySummaryResponse {
@@ -70,6 +82,13 @@ export interface StudySummaryResponse {
   masteredCount: number;
   accuracyPercent: number;
   currentStreak: number;
+  weeklyDays?: WeeklyDayItem[];
+  continueSets?: ContinueSetItem[];
+}
+
+export interface DueTodayResponse {
+  totalDue: number;
+  items: DueTodayItem[];
 }
 
 export interface SessionAnswerItem {
@@ -116,7 +135,7 @@ export const studyApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiSuccessResponse<ReviewCardResponse>) =>
         response.data,
-      invalidatesTags: ['Me', 'DueToday', 'StudySummary'],
+      invalidatesTags: ['Me', 'DueToday', 'StudySummary', 'Sets'],
     }),
 
     getDueToday: builder.query<
@@ -150,7 +169,7 @@ export const studyApi = baseApi.injectEndpoints({
       transformResponse: (
         response: ApiSuccessResponse<{ cardId: string; isStarred: boolean }>,
       ) => response.data,
-      invalidatesTags: ['DueToday'],
+      invalidatesTags: ['DueToday', 'Sets'],
     }),
 
     createStudySession: builder.mutation<

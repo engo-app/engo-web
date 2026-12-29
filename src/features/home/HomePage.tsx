@@ -1,3 +1,4 @@
+import { useGetStudySummaryQuery } from '@/features/study/studyApi';
 import { useGetMeQuery } from '@/features/user/meApi';
 import {
   ContinueLearningCard,
@@ -12,7 +13,7 @@ import {
 
 const DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 
-function buildWeeklyDays(): WeeklyDayStatus[] {
+function buildFallbackWeeklyDays(): WeeklyDayStatus[] {
   // JS getDay(): 0 = CN, 1 = T2 ... 6 = T7 → đổi về 0 = T2 ... 6 = CN
   const jsDay = new Date().getDay();
   const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
@@ -25,22 +26,54 @@ function buildWeeklyDays(): WeeklyDayStatus[] {
 
 export function HomePage() {
   const { data: user } = useGetMeQuery();
+  const { data: summary } = useGetStudySummaryQuery();
 
   const displayName =
     user?.profile?.displayName?.trim() || user?.username || 'Bạn';
   const dailyMinutesGoal = user?.profile?.dailyMinutesGoal ?? 15;
 
-  const continueItems: ContinueLearningItem[] = [];
+  const dueCount = summary?.dueCount ?? 0;
+  const masteredCount = summary?.masteredCount ?? 0;
+  const accuracyPercent = summary?.accuracyPercent ?? 0;
+
+  const continueItems: ContinueLearningItem[] = (
+    summary?.continueSets ?? []
+  ).map((set) => {
+    const meta = [
+      `${set.cardCount} thẻ`,
+      set.cefrLevel ? `Trình độ ${set.cefrLevel}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    return {
+      id: set.id,
+      title: set.title,
+      subtitle: meta,
+      progressLabel: `${set.masteredCount}/${set.cardCount} đã thuộc`,
+      progressPercent: set.progressPercent,
+      actionLabel: set.lastStudiedAt ? 'Học tiếp' : 'Bắt đầu',
+      to: `/sets/${set.id}`,
+    };
+  });
+
+  const weeklyDays: WeeklyDayStatus[] =
+    summary?.weeklyDays && summary.weeklyDays.length === 7
+      ? summary.weeklyDays.map((day) => ({
+          label: day.label,
+          state: day.state,
+        }))
+      : buildFallbackWeeklyDays();
+
   const recentNotes: RecentNoteItem[] = [];
-  const weeklyDays = buildWeeklyDays();
 
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-10">
       <HomeHeaderSection
         displayName={displayName}
-        dueCount={0}
-        masteredCount={0}
-        accuracyPercent={0}
+        dueCount={dueCount}
+        masteredCount={masteredCount}
+        accuracyPercent={accuracyPercent}
         dailyMinutesGoal={dailyMinutesGoal}
       />
 
