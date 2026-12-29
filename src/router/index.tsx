@@ -21,6 +21,7 @@ import { FlashcardsPage } from '@/features/study/FlashcardsPage';
 import { LearnPage } from '@/features/study/LearnPage';
 import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 import { SetDetailPage } from '@/features/sets/SetDetailPage';
+import { MatchPage } from '@/features/study/MatchPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -95,6 +96,10 @@ export const router = createBrowserRouter([
       {
         path: '/sets/:id/learn',
         element: <LearnPage />,
+      },
+      {
+        path: '/sets/:id/match',
+        element: <MatchPage />,
       },
       {
         path: '/review',

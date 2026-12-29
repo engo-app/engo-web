@@ -115,23 +115,42 @@ export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
       </button>
 
       {/* 4. Ghép thẻ (Match) */}
-      <button
-        type="button"
-        onClick={() => handleComingSoon('Ghép thẻ (Match)')}
-        className="group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:bg-canvas/50"
-      >
-        <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
-          <LayoutGrid className="size-4.5" strokeWidth={1.7} />
-        </div>
-        <div>
-          <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
-            Ghép thẻ (Match)
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Ghép cặp tính giờ
-          </p>
-        </div>
-      </button>
+      {hasCards ? (
+        <Link
+          to={`/sets/${setId}/match`}
+          className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:bg-canvas/50"
+        >
+          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
+            <LayoutGrid className="size-4.5" strokeWidth={1.7} />
+          </div>
+          <div>
+            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
+              Ghép thẻ (Match)
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Ghép cặp tính giờ
+            </p>
+          </div>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={handleEmptyWarning}
+          className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-5 text-left opacity-70"
+        >
+          <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-foreground">
+            <LayoutGrid className="size-4.5" strokeWidth={1.7} />
+          </div>
+          <div>
+            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground">
+              Ghép thẻ (Match)
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Ghép cặp tính giờ
+            </p>
+          </div>
+        </button>
+      )}
     </section>
   );
 }
