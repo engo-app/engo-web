@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buttonVariants } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useGetSetByIdQuery } from '@/features/library/setsApi';
 import { useGetMeQuery } from '@/features/user/meApi';
 import { cn } from '@/lib/utils';
@@ -638,28 +639,21 @@ export function LearnPage() {
                     <p className="text-xs font-medium text-muted-foreground">
                       Dạng câu hỏi
                     </p>
-                    <div
-                      className="grid grid-cols-3 gap-1.5 rounded-full bg-track-pill p-1"
-                      onMouseLeave={() => setHoveredMode(null)}
-                    >
-                      {(['mixed', 'mcq', 'typing'] as const).map((modeId) => (
-                        <button
-                          key={modeId}
-                          type="button"
-                          onMouseEnter={() => setHoveredMode(modeId)}
-                          onFocus={() => setHoveredMode(modeId)}
-                          onClick={() => handleRestart(modeId)}
-                          className={cn(
-                            'cursor-pointer rounded-full py-1.5 text-xs font-medium transition-colors',
-                            modeFilter === modeId
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {LEARN_MODE_META[modeId].label}
-                        </button>
-                      ))}
-                    </div>
+                    <SegmentedControl
+                      ariaLabel="Dạng câu hỏi"
+                      size="sm"
+                      fullWidth
+                      value={modeFilter}
+                      onChange={handleRestart}
+                      onOptionHover={setHoveredMode}
+                      buttonClassName="px-2"
+                      options={(['mixed', 'mcq', 'typing'] as const).map(
+                        (modeId) => ({
+                          value: modeId,
+                          label: LEARN_MODE_META[modeId].label,
+                        }),
+                      )}
+                    />
 
                     <div className="rounded-lg border border-border bg-canvas px-3 py-2.5 text-xs leading-relaxed text-foreground-soft">
                       <p>
@@ -700,28 +694,16 @@ export function LearnPage() {
                         <span className="text-xs font-medium text-foreground">
                           Giọng đọc
                         </span>
-                        <div className="flex gap-1 rounded-full bg-track-pill p-0.5">
-                          {(
-                            [
-                              { id: 'US', label: 'US' },
-                              { id: 'UK', label: 'UK' },
-                            ] as const
-                          ).map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => setAccentOverride(item.id)}
-                              className={cn(
-                                'cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-                                accent === item.id
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'text-muted-foreground hover:text-foreground',
-                              )}
-                            >
-                              {item.label}
-                            </button>
-                          ))}
-                        </div>
+                        <SegmentedControl
+                          ariaLabel="Giọng đọc"
+                          size="xs"
+                          value={accent}
+                          onChange={setAccentOverride}
+                          options={[
+                            { value: 'US', label: 'US' },
+                            { value: 'UK', label: 'UK' },
+                          ]}
+                        />
                       </div>
                     </>
                   )}

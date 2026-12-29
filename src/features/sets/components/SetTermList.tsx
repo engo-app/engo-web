@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Star, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { CardItem } from '@/features/library/types';
 import {
   isSpeechSupported,
@@ -62,44 +63,17 @@ export function SetTermList({
           Danh sách thuật ngữ ({cards.length})
         </h2>
 
-        <div className="inline-flex w-fit flex-wrap items-center rounded-full bg-track-pill p-1">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={cn(
-              'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums',
-              filter === 'all'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Tất cả ({cards.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('unmastered')}
-            className={cn(
-              'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums',
-              filter === 'unmastered'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Chưa thuộc ({unmasteredCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('starred')}
-            className={cn(
-              'cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums',
-              filter === 'starred'
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Đánh dấu sao ({starredCount})
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Lọc danh sách thuật ngữ"
+          size="sm"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: `Tất cả (${cards.length})` },
+            { value: 'unmastered', label: `Chưa thuộc (${unmasteredCount})` },
+            { value: 'starred', label: `Đánh dấu sao (${starredCount})` },
+          ]}
+        />
       </div>
 
       {/* Danh sách thẻ */}

@@ -368,9 +368,9 @@ export function FlashcardsPage() {
           {/* Trái: Nút đóng + Tên bộ thẻ */}
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              to="/library"
+              to={`/sets/${studySet.id}`}
               aria-label="Đóng chế độ học"
-              title="Quay lại thư viện"
+              title="Quay lại chi tiết bộ thẻ"
               className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground-soft transition-colors hover:border-border-strong hover:bg-gallery hover:text-foreground"
             >
               <X className="size-4" strokeWidth={1.7} />
