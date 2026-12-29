@@ -1,3 +1,4 @@
+import type { CardProgressStatus } from '@/features/study/studyApi';
 import type { CefrLevel } from '@/features/user/meApi';
 
 export type Visibility = 'PRIVATE' | 'PUBLIC';
@@ -37,6 +38,8 @@ export interface StudySetSummary {
   visibility: Visibility;
   isOfficial: boolean;
   cardCount: number;
+  masteredCount?: number;
+  progressPercent?: number;
   studyCount: number;
   avgRating: string | number;
   createdAt: string;
@@ -56,6 +59,8 @@ export interface CardItem {
   exampleSentence: string | null;
   imageUrl: string | null;
   note: string | null;
+  isStarred?: boolean;
+  progressStatus?: CardProgressStatus;
 }
 
 export interface StudySetDetail extends StudySetSummary {

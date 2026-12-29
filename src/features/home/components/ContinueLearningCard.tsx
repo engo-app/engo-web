@@ -7,6 +7,7 @@ export interface ContinueLearningItem {
   id: string;
   title: string;
   subtitle: string;
+  progressLabel?: string;
   progressPercent: number;
   actionLabel: string;
   to: string;
@@ -66,28 +67,53 @@ export function ContinueLearningCard({ items }: ContinueLearningCardProps) {
               className="flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
+                <Link
+                  to={item.to}
+                  className="block truncate text-sm font-medium text-foreground transition-colors hover:text-brand"
+                >
                   {item.title}
-                </p>
+                </Link>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   {item.subtitle}
                 </p>
               </div>
 
               <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-gallery">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all"
-                      style={{
-                        width: `${Math.min(100, Math.max(0, item.progressPercent))}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
-                    {item.progressPercent}%
-                  </span>
-                </div>
+                {(() => {
+                  const percent = Math.min(
+                    100,
+                    Math.max(0, item.progressPercent),
+                  );
+                  const isDone = percent === 100;
+                  const barColor = isDone ? 'bg-ok' : 'bg-brand';
+
+                  return (
+                    <div className="flex w-32 flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-[11px] tabular-nums">
+                        <span className="text-muted-foreground">
+                          {item.progressLabel ?? 'Tiến độ'}
+                        </span>
+                        <span
+                          className={
+                            isDone
+                              ? 'font-semibold text-ok'
+                              : percent > 0
+                                ? 'font-semibold text-foreground'
+                                : 'text-muted-foreground'
+                          }
+                        >
+                          {percent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+                        <div
+                          className={`h-full rounded-full transition-all ${barColor}`}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <Link
                   to={item.to}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, Pencil, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -44,6 +44,9 @@ export function SetDetailView({
     visibilityLabel,
     studySet.cefrLevel ? `Trình độ ${studySet.cefrLevel}` : null,
     studySet.owner?.username ? `tạo bởi @${studySet.owner.username}` : null,
+    typeof studySet.masteredCount === 'number'
+      ? `${studySet.masteredCount}/${studySet.cardCount} đã thuộc (${studySet.progressPercent ?? 0}%)`
+      : null,
   ].filter(Boolean);
 
   return (
@@ -193,19 +196,32 @@ export function SetDetailPage() {
   const [toggleCardStar] = useToggleCardStarMutation();
   const [deleteSet, { isLoading: isDeleting }] = useDeleteSetMutation();
 
-  const [starredMap, setStarredMap] = useState<Record<string, boolean>>({});
+  const [starredOverrides, setStarredOverrides] = useState<
+    Record<string, boolean>
+  >({});
+
+  const starredMap = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const card of studySet?.cards ?? []) {
+      map[card.id] = starredOverrides[card.id] ?? Boolean(card.isStarred);
+    }
+    return map;
+  }, [studySet?.cards, starredOverrides]);
 
   const accent: TtsAccent = me?.profile?.ttsVoice ?? 'US';
 
   const handleToggleStar = async (cardId: string) => {
     const prevValue = Boolean(starredMap[cardId]);
-    setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
+    setStarredOverrides((prev) => ({ ...prev, [cardId]: !prevValue }));
 
     try {
       const updated = await toggleCardStar(cardId).unwrap();
-      setStarredMap((prev) => ({ ...prev, [cardId]: updated.isStarred }));
+      setStarredOverrides((prev) => ({
+        ...prev,
+        [cardId]: updated.isStarred,
+      }));
     } catch (err) {
-      setStarredMap((prev) => ({ ...prev, [cardId]: prevValue }));
+      setStarredOverrides((prev) => ({ ...prev, [cardId]: prevValue }));
       toast.error(getApiErrorMessage(err, 'Không thể cập nhật đánh dấu sao.'));
     }
   };
