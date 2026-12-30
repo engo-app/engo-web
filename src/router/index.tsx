@@ -23,6 +23,10 @@ import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 import { SetDetailPage } from '@/features/sets/SetDetailPage';
 import { MatchPage } from '@/features/study/MatchPage';
 import { GrammarLessonPage } from '@/features/grammar/GrammarLessonPage';
+import { GrammarListPage } from '@/features/grammar/GrammarListPage';
+import { TestPage } from '@/features/study/TestPage';
+import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
+
 function ComingSoonPage({ title }: { title: string }) {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
@@ -102,6 +106,14 @@ export const router = createBrowserRouter([
         element: <MatchPage />,
       },
       {
+        path: '/sets/:id/test',
+        element: <TestPage />,
+      },
+      {
+        path: '/study/sessions/:id',
+        element: <StudySessionResultPage />,
+      },
+      {
         path: '/review',
         element: <SrsReviewPage />,
       },
@@ -142,7 +154,11 @@ export const router = createBrowserRouter([
           },
           {
             path: '/grammar',
-            element: <ComingSoonPage title="Danh mục Ngữ pháp" />,
+            element: <GrammarListPage />,
+          },
+          {
+            path: '/grammar/:slug',
+            element: <ComingSoonPage title="Bài học Ngữ pháp" />,
           },
           {
             path: '/grammar/:slug',
