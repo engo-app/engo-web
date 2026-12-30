@@ -19,10 +19,6 @@ const CARD_BASE_CLASS =
 export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
   const hasCards = cardCount > 0;
 
-  const handleComingSoon = (label: string) => {
-    toast.info(`Chế độ ${label} sắp ra mắt trên Engo!`);
-  };
-
   const handleEmptyWarning = () => {
     toast.info('Bộ thẻ chưa có thuật ngữ nào để học.');
   };
@@ -43,6 +39,15 @@ export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
       subtitle: 'Luyện 4 đáp án & gõ từ',
       to: `/sets/${setId}/learn`,
       icon: Sparkles,
+      iconClass:
+        'bg-gallery text-foreground group-hover:bg-brand group-hover:text-brand-foreground',
+    },
+    {
+      key: 'test',
+      title: 'Kiểm tra (Test)',
+      subtitle: 'Tự sinh đề chấm điểm',
+      to: `/sets/${setId}/test`,
+      icon: ClipboardCheck,
       iconClass:
         'bg-gallery text-foreground group-hover:bg-brand group-hover:text-brand-foreground',
     },
@@ -105,30 +110,6 @@ export function SetModeGrid({ setId, cardCount }: SetModeGridProps) {
             </button>
           );
         })}
-
-        {/* 4. Kiểm tra (Test) — sắp ra mắt ở ENGO-40 */}
-        <button
-          type="button"
-          onClick={() => handleComingSoon('Kiểm tra (Test)')}
-          className="group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-dashed border-border bg-background/80 p-5 text-left transition-all hover:border-border-strong hover:bg-background"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-gallery text-muted-foreground">
-              <ClipboardCheck className="size-4.5" strokeWidth={1.7} />
-            </div>
-            <span className="rounded-full border border-border bg-canvas px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              Sắp ra mắt
-            </span>
-          </div>
-          <div>
-            <p className="font-heading text-base font-semibold tracking-[-0.015em] text-foreground-soft">
-              Kiểm tra (Test)
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Tự sinh đề chấm điểm
-            </p>
-          </div>
-        </button>
       </div>
     </section>
   );
