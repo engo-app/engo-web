@@ -158,10 +158,6 @@ export const router = createBrowserRouter([
           },
           {
             path: '/grammar/:slug',
-            element: <ComingSoonPage title="Bài học Ngữ pháp" />,
-          },
-          {
-            path: '/grammar/:slug',
             element: <GrammarLessonPage />,
           },
           {
