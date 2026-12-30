@@ -22,6 +22,7 @@ import { LearnPage } from '@/features/study/LearnPage';
 import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 import { SetDetailPage } from '@/features/sets/SetDetailPage';
 import { MatchPage } from '@/features/study/MatchPage';
+import { GrammarLessonPage } from '@/features/grammar/GrammarLessonPage';
 import { GrammarListPage } from '@/features/grammar/GrammarListPage';
 import { TestPage } from '@/features/study/TestPage';
 import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
@@ -158,6 +159,10 @@ export const router = createBrowserRouter([
           {
             path: '/grammar/:slug',
             element: <ComingSoonPage title="Bài học Ngữ pháp" />,
+          },
+          {
+            path: '/grammar/:slug',
+            element: <GrammarLessonPage />,
           },
           {
             path: '/explore',
