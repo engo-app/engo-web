@@ -1,25 +1,38 @@
 import type { CefrLevel } from '@/features/user/meApi';
 
-export type GrammarProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
-
 export type GrammarLevelFilter = 'ALL' | CefrLevel;
 
-export interface GrammarTopicSummary {
+export interface GrammarLessonListItem {
   id: string;
   slug: string;
   title: string;
-  categoryKey: string;
-  categoryTitle: string;
-  cefrLevel: CefrLevel;
-  visualTypeLabel: string;
-  exerciseCount: number;
-  status: GrammarProgressStatus;
-  progressPercent: number;
+  estimatedMinutes: number;
   sortOrder: number;
+  isCompleted: boolean;
+  completedAt: string | null;
 }
 
-export interface GrammarCategoryGroup {
-  categoryKey: string;
-  categoryTitle: string;
-  topics: GrammarTopicSummary[];
+export interface GrammarTopicItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  cefrLevel: CefrLevel;
+  sortOrder: number;
+  completedCount: number;
+  totalCount: number;
+  progressPercent: number;
+  lessons: GrammarLessonListItem[];
+}
+
+export interface GrammarTopicsSummary {
+  totalTopics: number;
+  totalLessons: number;
+  completedLessons: number;
+  progressPercent: number;
+}
+
+export interface GrammarTopicsResponse {
+  topics: GrammarTopicItem[];
+  summary: GrammarTopicsSummary;
 }
