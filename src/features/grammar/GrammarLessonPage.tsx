@@ -280,7 +280,8 @@ export function GrammarLessonPage() {
         </article>
 
         {/* Cột phải: Ghi chú của bạn + Mục lục bài học */}
-        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
+        <aside className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+          {' '}
           {/* Card Ghi chú của bạn */}
           <section className="rounded-xl border border-border bg-background p-6">
             <h2 className="font-heading text-base font-semibold tracking-[-0.02em] text-foreground">
@@ -333,7 +334,6 @@ export function GrammarLessonPage() {
               </button>
             </form>
           </section>
-
           {/* Card Mục lục bài học */}
           <section className="rounded-xl border border-border bg-background p-6">
             <h2 className="font-heading text-base font-semibold tracking-[-0.02em] text-foreground">
