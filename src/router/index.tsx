@@ -23,6 +23,8 @@ import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 import { SetDetailPage } from '@/features/sets/SetDetailPage';
 import { MatchPage } from '@/features/study/MatchPage';
 import { GrammarListPage } from '@/features/grammar/GrammarListPage';
+import { TestPage } from '@/features/study/TestPage';
+import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -101,6 +103,14 @@ export const router = createBrowserRouter([
       {
         path: '/sets/:id/match',
         element: <MatchPage />,
+      },
+      {
+        path: '/sets/:id/test',
+        element: <TestPage />,
+      },
+      {
+        path: '/study/sessions/:id',
+        element: <StudySessionResultPage />,
       },
       {
         path: '/review',
