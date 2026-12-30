@@ -26,6 +26,7 @@ import { GrammarLessonPage } from '@/features/grammar/GrammarLessonPage';
 import { GrammarListPage } from '@/features/grammar/GrammarListPage';
 import { TestPage } from '@/features/study/TestPage';
 import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
+import { QuizTakePage } from '@/features/quizzes/QuizTakePage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -114,6 +115,10 @@ export const router = createBrowserRouter([
         element: <StudySessionResultPage />,
       },
       {
+        path: '/quizzes/:id',
+        element: <QuizTakePage />,
+      },
+      {
         path: '/review',
         element: <SrsReviewPage />,
       },
@@ -143,10 +148,6 @@ export const router = createBrowserRouter([
           {
             path: '/quizzes/new',
             element: <ComingSoonPage title="Tạo bộ đề trắc nghiệm" />,
-          },
-          {
-            path: '/quizzes/:id',
-            element: <ComingSoonPage title="Chi tiết bộ đề trắc nghiệm" />,
           },
           {
             path: '/quizzes/:id/edit',
