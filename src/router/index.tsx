@@ -22,7 +22,7 @@ import { LearnPage } from '@/features/study/LearnPage';
 import { SrsReviewPage } from '@/features/study/SrsReviewPage';
 import { SetDetailPage } from '@/features/sets/SetDetailPage';
 import { MatchPage } from '@/features/study/MatchPage';
-
+import { GrammarLessonPage } from '@/features/grammar/GrammarLessonPage';
 function ComingSoonPage({ title }: { title: string }) {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
@@ -143,6 +143,10 @@ export const router = createBrowserRouter([
           {
             path: '/grammar',
             element: <ComingSoonPage title="Danh mục Ngữ pháp" />,
+          },
+          {
+            path: '/grammar/:slug',
+            element: <GrammarLessonPage />,
           },
           {
             path: '/explore',
