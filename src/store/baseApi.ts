@@ -20,6 +20,7 @@ export const TAG_TYPES = [
   'Quizzes',
   'DueToday',
   'StudySummary',
+  'Grammar',
 ] as const;
 
 const AUTH_ENDPOINTS_SKIP_REFRESH = [

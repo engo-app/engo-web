@@ -137,7 +137,7 @@ export function WorkspaceLayout() {
               {isAvatarMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-background p-1.5 shadow-sm"
+                  className="absolute top-full right-0 mt-2 w-56 rounded-xl border border-border bg-background p-1.5 shadow-sm"
                 >
                   <div className="px-2.5 py-2">
                     <p className="truncate text-sm font-medium text-foreground">
