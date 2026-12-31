@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GrammarTimelineConfig } from '../data/mockGrammarLessons';
+import type { GrammarTimelineConfig } from '../types';
 
 interface GrammarTimelineProps {
   timeline: GrammarTimelineConfig;
