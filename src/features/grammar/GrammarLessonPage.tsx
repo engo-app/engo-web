@@ -647,6 +647,10 @@ export function GrammarLessonPage() {
 
                     <Link
                       to={`/quizzes/${quiz.id}`}
+                      state={{
+                        backTo: `/grammar/${lesson.slug}`,
+                        backLabel: 'Về bài học',
+                      }}
                       className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-full bg-brand px-5 text-[13px] font-medium whitespace-nowrap text-white transition-colors hover:bg-brand-hover"
                     >
                       <span>Làm bài tập ngay</span>

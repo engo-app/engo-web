@@ -33,6 +33,7 @@ export interface TestResultReviewItem {
 export interface TestResultViewProps {
   title: string;
   backTo: string;
+  backLabel?: string;
   correctItems: number;
   totalItems: number;
   scorePercent: number;
@@ -107,6 +108,7 @@ export function mapSessionAnswersToReviewItems(
 export function TestResultView({
   title,
   backTo,
+  backLabel = 'Về bộ thẻ',
   correctItems,
   totalItems,
   scorePercent,
@@ -209,7 +211,7 @@ export function TestResultView({
                 to={backTo}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold text-brand-foreground transition-opacity hover:opacity-92"
               >
-                Về bộ thẻ
+                {backLabel}
                 <ArrowRight className="size-3.5" strokeWidth={2} />
               </Link>
             )}

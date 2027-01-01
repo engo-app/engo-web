@@ -27,6 +27,7 @@ import { GrammarListPage } from '@/features/grammar/GrammarListPage';
 import { TestPage } from '@/features/study/TestPage';
 import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
 import { QuizTakePage } from '@/features/quizzes/QuizTakePage';
+import { QuizAttemptResultPage } from '@/features/quizzes/QuizAttemptResultPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -139,6 +140,10 @@ export const router = createBrowserRouter([
       {
         path: '/quizzes/:id',
         element: <QuizTakePage />,
+      },
+      {
+        path: '/quiz-attempts/:attemptId',
+        element: <QuizAttemptResultPage />,
       },
       {
         path: '/review',
