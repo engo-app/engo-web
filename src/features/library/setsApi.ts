@@ -83,7 +83,7 @@ export const setsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiSuccessResponse<StudySetDetail>) =>
         response.data,
-      invalidatesTags: ['Sets', 'Folders'],
+      invalidatesTags: ['Sets', 'Folders', 'StudySummary'],
     }),
 
     updateSet: builder.mutation<StudySetDetail, UpdateSetPayload>({
@@ -97,6 +97,8 @@ export const setsApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [
         'Sets',
         { type: 'Sets', id },
+        'StudySummary',
+        'DueToday',
       ],
     }),
 
@@ -107,7 +109,7 @@ export const setsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiSuccessResponse<{ message: string }>) =>
         response.data,
-      invalidatesTags: ['Sets', 'Folders'],
+      invalidatesTags: ['Sets', 'Folders', 'StudySummary', 'DueToday'],
     }),
   }),
 });

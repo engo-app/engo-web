@@ -156,7 +156,7 @@ export function FlashcardsPage() {
   const handleToggleStar = async () => {
     if (!currentCard) return;
     const cardId = currentCard.id;
-    const prevValue = Boolean(starredMap[cardId]);
+    const prevValue = starredMap[cardId] ?? Boolean(currentCard.isStarred);
 
     setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
 
@@ -399,17 +399,12 @@ export function FlashcardsPage() {
               <span className="rounded-full bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground">
                 Thẻ
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  toast.info(
-                    'Chế độ Trắc nghiệm sẽ được mở khóa ở ticket ENGO-40.',
-                  )
-                }
+              <Link
+                to={`/sets/${studySet.id}/test`}
                 className="cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 Trắc nghiệm
-              </button>
+              </Link>
             </div>
 
             <div className="relative" ref={settingsRef}>
@@ -591,7 +586,9 @@ export function FlashcardsPage() {
                 cefrLevel={studySet.cefrLevel}
                 isFlipped={isFlipped}
                 isReversed={isReversed}
-                isStarred={Boolean(starredMap[currentCard.id])}
+                isStarred={
+                  starredMap[currentCard.id] ?? Boolean(currentCard.isStarred)
+                }
                 onFlip={() => setIsFlipped((prev) => !prev)}
                 onSpeak={handleSpeakCurrent}
                 onToggleStar={() => void handleToggleStar()}

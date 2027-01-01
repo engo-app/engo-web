@@ -6,6 +6,7 @@ import type {
 
 export interface MarkdownSection {
   heading: string | null;
+  ordered?: boolean;
   items: string[];
 }
 
@@ -126,6 +127,15 @@ export function parseMarkdownSections(contentMd: string): MarkdownSection[] {
         sections.push(current);
       }
       current = { heading: line.slice(3).trim(), items: [] };
+      continue;
+    }
+
+    const numberedMatch = /^(\d+)\.\s+(.*)$/.exec(line);
+    if (numberedMatch) {
+      if (current.items.length === 0) {
+        current.ordered = true;
+      }
+      current.items.push(current.ordered ? numberedMatch[2].trim() : line);
       continue;
     }
 

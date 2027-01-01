@@ -6,6 +6,7 @@ export interface LearnCard {
   partOfSpeech: string | null;
   exampleSentence: string | null;
   note: string | null;
+  isStarred?: boolean;
 }
 
 export type LearnQuestionType = 'mcq' | 'typing';

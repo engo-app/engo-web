@@ -47,6 +47,28 @@ function ComingSoonPage({ title }: { title: string }) {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-canvas px-4 text-center">
+      <p className="rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground tabular-nums">
+        404
+      </p>
+      <h1 className="mt-4 font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
+        Không tìm thấy trang này
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển.
+      </p>
+      <Link
+        to="/home"
+        className={`${buttonVariants({ variant: 'default' })} mt-6 rounded-full px-5`}
+      >
+        Về trang tổng quan
+      </Link>
+    </div>
+  );
+}
+
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
@@ -189,5 +211,9 @@ export const router = createBrowserRouter([
         element: <ComingSoonPage title="Quản trị hệ thống Admin" />,
       },
     ],
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
   },
 ]);

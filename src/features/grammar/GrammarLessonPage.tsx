@@ -60,37 +60,50 @@ function saveLessonNotes(slug: string, notes: string[]): void {
   }
 }
 
-/** Render các định dạng inline cơ bản: **bold**, `code`, *italic* */
-function renderInlineMarkdown(text: string): ReactNode[] {
-  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
-  const parts = text.split(tokenRegex);
+/** Render inline `code` và *italic* (dùng được bên trong **bold**) */
+function renderCodeAndItalic(text: string, keyPrefix = ''): ReactNode[] {
+  const innerRegex = /(`[^`]+`|\*[^*]+\*)/g;
+  const parts = text.split(innerRegex);
 
   return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={idx} className="font-semibold text-foreground">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith('`') && part.endsWith('`')) {
+    const key = `${keyPrefix}${idx}`;
+    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       return (
         <code
-          key={idx}
-          className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-[12px] text-foreground"
+          key={key}
+          className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-[12px] font-medium text-foreground"
         >
           {part.slice(1, -1)}
         </code>
       );
     }
-    if (part.startsWith('*') && part.endsWith('*')) {
+    if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
       return (
-        <em key={idx} className="italic text-foreground-soft">
+        <em key={key} className="italic text-foreground-soft">
           {part.slice(1, -1)}
         </em>
       );
     }
-    return <span key={idx}>{part}</span>;
+    return <span key={key}>{part}</span>;
+  });
+}
+
+/** Render các định dạng inline cơ bản: **bold** (hỗ trợ lồng `code`), `code`, *italic* */
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const boldRegex = /(\*\*[^*]+\*\*)/g;
+  const parts = text.split(boldRegex);
+
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+      return (
+        <strong key={`b-${idx}`} className="font-semibold text-foreground">
+          {renderCodeAndItalic(part.slice(2, -2), `b-${idx}-`)}
+        </strong>
+      );
+    }
+    return (
+      <span key={`t-${idx}`}>{renderCodeAndItalic(part, `t-${idx}-`)}</span>
+    );
   });
 }
 
@@ -160,10 +173,17 @@ export function GrammarLessonPage() {
   const mistakes = visual?.commonMistakes ?? [];
   const shortFormula = formulas[0]?.pattern ?? null;
 
+  const diagramType = visual?.diagramType;
+  const hasStructureDiagram =
+    (diagramType === 'formula-split' || diagramType === 'transform') &&
+    formulas.length > 0;
+
   const tableOfContents = useMemo(() => {
     const items: Array<{ id: string; label: string }> = [];
     if (timelineConfig) {
       items.push({ id: 'timeline', label: 'Sơ đồ dòng thời gian' });
+    } else if (hasStructureDiagram) {
+      items.push({ id: 'structure-diagram', label: 'Sơ đồ cấu trúc' });
     }
     if (contentSections.length > 0) {
       items.push({ id: 'theory', label: 'Kiến thức trọng tâm' });
@@ -184,6 +204,7 @@ export function GrammarLessonPage() {
     return items;
   }, [
     timelineConfig,
+    hasStructureDiagram,
     contentSections.length,
     formulas.length,
     examples.length,
@@ -348,7 +369,7 @@ export function GrammarLessonPage() {
             </button>
           </header>
 
-          {/* 1. Sơ đồ dòng thời gian SVG (nếu bài học có diagramType = timeline) */}
+          {/* 1. Sơ đồ dòng thời gian SVG hoặc Sơ đồ cấu trúc trực quan */}
           {timelineConfig && (
             <section
               id="timeline"
@@ -364,6 +385,74 @@ export function GrammarLessonPage() {
             </section>
           )}
 
+          {!timelineConfig && hasStructureDiagram && (
+            <section
+              id="structure-diagram"
+              className="scroll-mt-20 border-b border-border py-7"
+            >
+              <h2 className="mb-4 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-[20px]">
+                {diagramType === 'transform'
+                  ? 'Sơ đồ chuyển đổi Chủ động → Bị động'
+                  : 'Sơ đồ cấu trúc trực quan'}
+              </h2>
+
+              {diagramType === 'transform' ? (
+                <div className="rounded-xl border border-border bg-canvas/60 p-5">
+                  <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+                    <div className="rounded-xl border border-border bg-background p-4">
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        Câu chủ động (Active)
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                        S + V + <span className="text-brand">O</span>
+                      </p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className="inline-flex size-8 items-center justify-center rounded-full border border-brand/30 bg-brand-soft text-brand">
+                        <ArrowRight className="size-4" strokeWidth={2} />
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-brand/30 bg-brand-soft/40 p-4">
+                      <p className="text-[11px] font-medium text-brand">
+                        Câu bị động (Passive)
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                        <span className="text-brand">S (O cũ)</span> + be +
+                        V3/ed (+ by O)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas/60 p-5 sm:grid-cols-2">
+                  {formulas.map((formula, idx) => (
+                    <div
+                      key={`${formula.kind}-${idx}`}
+                      className={cn(
+                        'rounded-xl border p-4',
+                        idx === 0
+                          ? 'border-brand/30 bg-brand-soft/35'
+                          : 'border-border bg-background',
+                      )}
+                    >
+                      <p
+                        className={cn(
+                          'text-[11px] font-medium',
+                          idx === 0 ? 'text-brand' : 'text-muted-foreground',
+                        )}
+                      >
+                        {formula.kind}
+                      </p>
+                      <p className="mt-1.5 font-mono text-[13px] font-semibold text-foreground">
+                        {formula.pattern}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           {/* 2. Kiến thức trọng tâm (từ contentMd của BE) */}
           {contentSections.length > 0 && (
             <section
@@ -374,20 +463,33 @@ export function GrammarLessonPage() {
                 <div key={`${section.heading ?? 'section'}-${sectionIdx}`}>
                   {section.heading && (
                     <h2 className="mb-3 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-[20px]">
-                      {section.heading}
+                      {renderInlineMarkdown(section.heading)}
                     </h2>
                   )}
-                  <ul className="space-y-2.5 text-sm leading-relaxed text-foreground-soft">
-                    {section.items.map((item, itemIdx) => (
-                      <li key={itemIdx} className="flex items-start gap-2.5">
-                        <span
-                          className="mt-2 size-1.5 shrink-0 rounded-full bg-brand"
-                          aria-hidden="true"
-                        />
-                        <span>{renderInlineMarkdown(item)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {section.ordered ? (
+                    <ol className="space-y-2.5 text-sm leading-relaxed text-foreground-soft">
+                      {section.items.map((item, itemIdx) => (
+                        <li key={itemIdx} className="flex items-start gap-2.5">
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-brand/30 bg-brand-soft text-[11px] font-semibold text-brand tabular-nums">
+                            {itemIdx + 1}
+                          </span>
+                          <span>{renderInlineMarkdown(item)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <ul className="space-y-2.5 text-sm leading-relaxed text-foreground-soft">
+                      {section.items.map((item, itemIdx) => (
+                        <li key={itemIdx} className="flex items-start gap-2.5">
+                          <span
+                            className="mt-2 size-1.5 shrink-0 rounded-full bg-brand"
+                            aria-hidden="true"
+                          />
+                          <span>{renderInlineMarkdown(item)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
             </section>

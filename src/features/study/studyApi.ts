@@ -184,7 +184,7 @@ export const studyApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiSuccessResponse<StudySessionDetail>) =>
         response.data,
-      invalidatesTags: ['StudySummary', 'Sets'],
+      invalidatesTags: ['StudySummary', 'Sets', 'DueToday'],
     }),
 
     getStudySessionById: builder.query<StudySessionDetail, string>({
