@@ -80,15 +80,18 @@ export function LibraryItemRow({
               Math.max(0, item.data.progressPercent ?? 0),
             );
             const mastered = item.data.masteredCount ?? 0;
+            const learning = item.data.learningCount ?? 0;
+            const progressLabel =
+              mastered > 0 || learning === 0
+                ? `${mastered}/${item.data.cardCount} đã thuộc`
+                : `${learning}/${item.data.cardCount} đang học`;
             const isDone = percent === 100;
             const barColor = isDone ? 'bg-ok' : 'bg-brand';
 
             return (
               <div className="flex w-32 flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[11px] tabular-nums">
-                  <span className="text-muted-foreground">
-                    {mastered}/{item.data.cardCount} đã thuộc
-                  </span>
+                  <span className="text-muted-foreground">{progressLabel}</span>
                   <span
                     className={
                       isDone

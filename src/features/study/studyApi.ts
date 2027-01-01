@@ -72,6 +72,7 @@ export interface ContinueSetItem {
   title: string;
   cardCount: number;
   masteredCount: number;
+  learningCount?: number;
   progressPercent: number;
   cefrLevel: CefrLevel | null;
   lastStudiedAt: string | null;
