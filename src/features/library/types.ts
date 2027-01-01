@@ -39,6 +39,7 @@ export interface StudySetSummary {
   isOfficial: boolean;
   cardCount: number;
   masteredCount?: number;
+  learningCount?: number;
   progressPercent?: number;
   studyCount: number;
   avgRating: string | number;

@@ -46,13 +46,26 @@ export function HomePage() {
       .filter(Boolean)
       .join(' · ');
 
+    const learningCount = set.learningCount ?? 0;
+    const progressLabel =
+      set.masteredCount > 0 || learningCount === 0
+        ? `${set.masteredCount}/${set.cardCount} đã thuộc`
+        : `${learningCount}/${set.cardCount} đang học`;
+
+    const actionLabel =
+      set.progressPercent >= 100
+        ? 'Ôn lại'
+        : set.lastStudiedAt || set.progressPercent > 0
+          ? 'Học tiếp'
+          : 'Bắt đầu';
+
     return {
       id: set.id,
       title: set.title,
       subtitle: meta,
-      progressLabel: `${set.masteredCount}/${set.cardCount} đã thuộc`,
+      progressLabel,
       progressPercent: set.progressPercent,
-      actionLabel: set.lastStudiedAt ? 'Học tiếp' : 'Bắt đầu',
+      actionLabel,
       to: `/sets/${set.id}`,
     };
   });

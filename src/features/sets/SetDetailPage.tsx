@@ -101,8 +101,11 @@ export function SetDetailView({
                         : 'inline-flex items-center rounded-full border border-border bg-canvas px-2.5 py-0.5 font-medium text-muted-foreground'
                   }
                 >
-                  {studySet.masteredCount}/{studySet.cardCount} đã thuộc ·{' '}
-                  {progressPercent}%
+                  {(studySet.masteredCount ?? 0) > 0 ||
+                  (studySet.learningCount ?? 0) === 0
+                    ? `${studySet.masteredCount}/${studySet.cardCount} đã thuộc`
+                    : `${studySet.learningCount}/${studySet.cardCount} đang học`}{' '}
+                  · {progressPercent}%
                 </span>
               )}
 
