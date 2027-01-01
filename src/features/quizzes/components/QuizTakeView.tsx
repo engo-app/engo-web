@@ -28,7 +28,7 @@ export interface QuizTakeViewProps {
   quiz: QuizTakeDetail;
   backTo?: string;
   isSubmitting?: boolean;
-  onSubmit: (payload: SubmitQuizPayload) => void;
+  onSubmit: (payload: SubmitQuizPayload) => void | Promise<void>;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
@@ -107,7 +107,11 @@ export function QuizTakeView({
       hasSubmittedRef.current = true;
       setConfirmOpen(false);
       setMobileNavOpen(false);
-      onSubmit(buildPayload(finalDurationSec));
+      void Promise.resolve(onSubmit(buildPayload(finalDurationSec))).catch(
+        () => {
+          hasSubmittedRef.current = false;
+        },
+      );
     },
     [buildPayload, onSubmit],
   );

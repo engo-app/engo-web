@@ -56,7 +56,9 @@ export function FolderDialog({
     setError(null);
     await onSubmit({
       name: trimmedName,
-      description: description.trim() || undefined,
+      description: editingFolder
+        ? description.trim()
+        : description.trim() || undefined,
     });
   };
 

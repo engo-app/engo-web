@@ -164,24 +164,36 @@ export function SetEditorPage({ mode }: SetEditorPageProps) {
   };
 
   const onSubmit = async (values: SetEditorFormValues) => {
-    const cleanedCards: CardInputPayload[] = values.cards.map((card) => ({
-      ...(card.cardId ? { id: card.cardId } : {}),
-      term: card.term.trim(),
-      definition: card.definition.trim(),
-      ...(card.ipa?.trim() ? { ipa: card.ipa.trim() } : {}),
-      ...(card.partOfSpeech?.trim()
-        ? { partOfSpeech: card.partOfSpeech.trim() }
-        : {}),
-      ...(card.exampleSentence?.trim()
-        ? { exampleSentence: card.exampleSentence.trim() }
-        : {}),
-    }));
+    const existingCardMap = new Map(
+      (existingSet?.cards ?? []).map((c) => [c.id, c]),
+    );
 
+    const cleanedCards: CardInputPayload[] = values.cards.map((card) => {
+      const prevCard = card.cardId ? existingCardMap.get(card.cardId) : null;
+      return {
+        ...(card.cardId ? { id: card.cardId } : {}),
+        term: card.term.trim(),
+        definition: card.definition.trim(),
+        ...(card.ipa?.trim() ? { ipa: card.ipa.trim() } : {}),
+        ...(card.partOfSpeech?.trim()
+          ? { partOfSpeech: card.partOfSpeech.trim() }
+          : {}),
+        ...(card.exampleSentence?.trim()
+          ? { exampleSentence: card.exampleSentence.trim() }
+          : {}),
+        ...(prevCard?.imageUrl ? { imageUrl: prevCard.imageUrl } : {}),
+        ...(prevCard?.note ? { note: prevCard.note } : {}),
+      };
+    });
+
+    const trimmedDescription = values.description?.trim() ?? '';
     const basePayload = {
       title: values.title.trim(),
-      ...(values.description?.trim()
-        ? { description: values.description.trim() }
-        : {}),
+      ...(isEditMode
+        ? { description: trimmedDescription }
+        : trimmedDescription
+          ? { description: trimmedDescription }
+          : {}),
       ...(values.categoryId ? { categoryId: values.categoryId } : {}),
       ...(values.cefrLevel ? { cefrLevel: values.cefrLevel } : {}),
       visibility: values.visibility,

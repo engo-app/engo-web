@@ -92,12 +92,15 @@ export function SecuritySettingsCard() {
 
   const onSubmit = async (values: ChangePasswordValues) => {
     try {
-      await changePassword({
+      const res = await changePassword({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       }).unwrap();
-      toast.success('Đổi mật khẩu thành công');
+      toast.success(
+        res.message || 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.',
+      );
       reset();
+      void navigate('/login', { replace: true });
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, 'Không thể đổi mật khẩu'));
     }

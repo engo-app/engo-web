@@ -102,6 +102,15 @@ export const authApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiSuccessResponse<LogoutResponse>) =>
         response.data,
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(clearCredentials());
+          dispatch(baseApi.util.resetApiState());
+        } catch {
+          // Giữ phiên hiện tại nếu nhập sai mật khẩu cũ (400)
+        }
+      },
     }),
     forgotPassword: builder.mutation<LogoutResponse, ForgotPasswordPayload>({
       query: (body) => ({

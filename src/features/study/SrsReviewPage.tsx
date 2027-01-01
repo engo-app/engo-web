@@ -711,7 +711,7 @@ export function SrsReviewPage() {
                 </button>
               )}
 
-              {nextBatchItems.length > 0 && (
+              {!isFetching && nextBatchItems.length > 0 && (
                 <button
                   type="button"
                   onClick={() => startNewRound(nextBatchItems)}
@@ -731,7 +731,8 @@ export function SrsReviewPage() {
                 to="/home"
                 className={cn(
                   'inline-flex h-11 w-full items-center justify-center rounded-full px-6 text-sm font-medium transition-colors',
-                  againIds.length === 0 && nextBatchItems.length === 0
+                  againIds.length === 0 &&
+                    (isFetching || nextBatchItems.length === 0)
                     ? 'bg-primary text-primary-foreground hover:opacity-90'
                     : 'border border-border bg-background text-foreground-soft hover:bg-gallery hover:text-foreground',
                 )}

@@ -293,7 +293,7 @@ export function LearnPage() {
   const handleToggleStar = useCallback(async () => {
     if (!currentCard) return;
     const cardId = currentCard.id;
-    const prevValue = Boolean(starredMap[cardId]);
+    const prevValue = starredMap[cardId] ?? Boolean(currentCard.isStarred);
 
     setStarredMap((prev) => ({ ...prev, [cardId]: !prevValue }));
 
@@ -826,7 +826,9 @@ export function LearnPage() {
                 questionType={questionType}
                 mcqOptions={mcqOptions}
                 answerState={answerState}
-                isStarred={Boolean(starredMap[currentCard.id])}
+                isStarred={
+                  starredMap[currentCard.id] ?? Boolean(currentCard.isStarred)
+                }
                 ttsSupported={ttsSupported}
                 onSpeak={handleSpeak}
                 onToggleStar={() => {
