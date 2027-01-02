@@ -28,6 +28,7 @@ import { TestPage } from '@/features/study/TestPage';
 import { StudySessionResultPage } from '@/features/study/StudySessionResultPage';
 import { QuizTakePage } from '@/features/quizzes/QuizTakePage';
 import { QuizAttemptResultPage } from '@/features/quizzes/QuizAttemptResultPage';
+import { QuizEditorPage } from '@/features/quizzes/QuizEditorPage';
 
 function ComingSoonPage({ title }: { title: string }) {
   return (
@@ -174,11 +175,11 @@ export const router = createBrowserRouter([
           },
           {
             path: '/quizzes/new',
-            element: <ComingSoonPage title="Tạo bộ đề trắc nghiệm" />,
+            element: <QuizEditorPage mode="create" />,
           },
           {
             path: '/quizzes/:id/edit',
-            element: <ComingSoonPage title="Chỉnh sửa bộ đề trắc nghiệm" />,
+            element: <QuizEditorPage mode="edit" />,
           },
           {
             path: '/grammar',
