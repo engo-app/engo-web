@@ -1,17 +1,32 @@
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Plus, Sparkles } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  useCreateQuizMutation,
+  useGetQuizByIdQuery,
+  useUpdateQuizMutation,
+} from '@/features/library/quizzesApi';
 import { cn } from '@/lib/utils';
+import { getApiErrorMessage } from '@/types/api';
 import { QuizQuestionCard } from './components/QuizQuestionCard';
 import {
   createEmptyMcqQuestion,
   DEFAULT_CREATE_QUIZ_VALUES,
-  MOCK_EDIT_QUIZ_VALUES,
+  fromQuizDetailToFormValues,
   quizEditorSchema,
+  toCreateQuizPayload,
   type QuizEditorFormValues,
 } from './schemas/quizEditorSchema';
 
@@ -19,8 +34,45 @@ interface QuizEditorPageProps {
   mode: 'create' | 'edit';
 }
 
+function QuizEditorSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-10">
+      <div className="mb-6 space-y-3">
+        <div className="h-4 w-24 animate-pulse rounded bg-gallery" />
+        <div className="flex items-center justify-between gap-4">
+          <div className="h-9 w-56 animate-pulse rounded bg-gallery" />
+          <div className="h-10 w-36 animate-pulse rounded-full bg-gallery" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-5">
+          <div className="h-48 animate-pulse rounded-xl border border-border bg-background" />
+          <div className="h-72 animate-pulse rounded-xl border border-border bg-background" />
+        </div>
+        <div className="h-80 animate-pulse rounded-xl border border-border bg-background" />
+      </div>
+    </div>
+  );
+}
+
 export function QuizEditorPage({ mode }: QuizEditorPageProps) {
   const isEditMode = mode === 'edit';
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const {
+    data: quizDetail,
+    isLoading: isLoadingQuiz,
+    isError: isQuizError,
+    error: quizError,
+    refetch,
+  } = useGetQuizByIdQuery(id ?? '', {
+    skip: !isEditMode || !id,
+  });
+
+  const [createQuiz, { isLoading: isCreating }] = useCreateQuizMutation();
+  const [updateQuiz, { isLoading: isUpdating }] = useUpdateQuizMutation();
+  const isSaving = isCreating || isUpdating;
 
   const {
     register,
@@ -30,17 +82,22 @@ export function QuizEditorPage({ mode }: QuizEditorPageProps) {
     setValue,
     getValues,
     reset,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty },
   } = useForm<QuizEditorFormValues>({
     resolver: zodResolver(quizEditorSchema),
-    defaultValues: isEditMode
-      ? MOCK_EDIT_QUIZ_VALUES
-      : DEFAULT_CREATE_QUIZ_VALUES,
+    defaultValues: DEFAULT_CREATE_QUIZ_VALUES,
   });
 
+  // Đổ dữ liệu thật vào form khi tải xong bộ đề ở chế độ sửa
   useEffect(() => {
-    reset(isEditMode ? MOCK_EDIT_QUIZ_VALUES : DEFAULT_CREATE_QUIZ_VALUES);
-  }, [isEditMode, reset]);
+    if (!isEditMode) {
+      reset(DEFAULT_CREATE_QUIZ_VALUES);
+      return;
+    }
+    if (quizDetail) {
+      reset(fromQuizDetailToFormValues(quizDetail));
+    }
+  }, [isEditMode, quizDetail, reset]);
 
   const { fields, append, remove, swap, insert } = useFieldArray({
     control,
@@ -71,18 +128,108 @@ export function QuizEditorPage({ mode }: QuizEditorPageProps) {
     });
   };
 
-  const onSubmit = (values: QuizEditorFormValues) => {
-    toast.success(
-      isEditMode
-        ? `Đã lưu thay đổi bộ đề "${values.title}" (${values.questions.length} câu — xem trước UI)`
-        : `Đã tạo bộ đề "${values.title}" (${values.questions.length} câu — xem trước UI)`,
-    );
-    reset(values);
+  const onSubmit = async (values: QuizEditorFormValues) => {
+    const payload = toCreateQuizPayload(values);
+
+    try {
+      if (isEditMode && id) {
+        await updateQuiz({ id, ...payload }).unwrap();
+        toast.success('Đã cập nhật bộ đề trắc nghiệm!');
+        navigate('/library');
+        return;
+      }
+
+      const created = await createQuiz(payload).unwrap();
+      toast.success(`Đã tạo bộ đề "${created.title}" thành công!`);
+      navigate('/library');
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(
+          err,
+          isEditMode
+            ? 'Không thể cập nhật bộ đề. Vui lòng thử lại.'
+            : 'Không thể tạo bộ đề mới. Vui lòng thử lại.',
+        ),
+      );
+    }
   };
 
   const onInvalid = () => {
     toast.error('Vui lòng kiểm tra lại các trường còn thiếu hoặc chưa hợp lệ.');
   };
+
+  if (isEditMode && isLoadingQuiz) {
+    return <QuizEditorSkeleton />;
+  }
+
+  if (isEditMode && (isQuizError || !quizDetail)) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col items-center justify-center px-4 text-center">
+        <div className="w-full rounded-2xl border border-border bg-background p-8">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-destructive/30 bg-destructive/5 text-destructive">
+            <AlertCircle className="size-5" strokeWidth={1.75} />
+          </div>
+          <h1 className="mt-4 font-heading text-xl font-semibold text-foreground">
+            Không thể tải bộ đề
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {getApiErrorMessage(
+              quizError,
+              'Bộ đề này có thể đã bị xóa hoặc bạn không có quyền truy cập.',
+            )}
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Link
+              to="/library"
+              className={cn(
+                buttonVariants({ variant: 'default' }),
+                'h-10 w-full rounded-full px-5',
+              )}
+            >
+              Quay lại Thư viện
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                void refetch();
+              }}
+              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-canvas"
+            >
+              <RotateCcw className="size-4" strokeWidth={1.8} />
+              <span>Thử lại</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isEditMode && quizDetail && !quizDetail.isOwner) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col items-center justify-center px-4 text-center">
+        <div className="w-full rounded-2xl border border-border bg-background p-8">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-destructive/30 bg-destructive/5 text-destructive">
+            <AlertCircle className="size-5" strokeWidth={1.75} />
+          </div>
+          <h1 className="mt-4 font-heading text-xl font-semibold text-foreground">
+            Bạn không có quyền chỉnh sửa
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Chỉ chủ sở hữu mới có thể chỉnh sửa nội dung bộ đề này.
+          </p>
+          <Link
+            to="/library"
+            className={cn(
+              buttonVariants({ variant: 'default' }),
+              'mt-6 h-10 w-full rounded-full px-5',
+            )}
+          >
+            Quay lại Thư viện
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-10">
@@ -103,7 +250,7 @@ export function QuizEditorPage({ mode }: QuizEditorPageProps) {
                 {isEditMode ? 'Chỉnh sửa bộ đề' : 'Tạo bộ đề mới'}
               </h1>
               <span className="text-xs text-muted-foreground">
-                {isDirty ? 'Chưa lưu thay đổi' : 'Đã lưu nháp'}
+                {isDirty ? 'Chưa lưu thay đổi' : 'Đã đồng bộ'}
               </span>
             </div>
 
@@ -118,10 +265,17 @@ export function QuizEditorPage({ mode }: QuizEditorPageProps) {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-brand px-5 text-[13px] font-medium whitespace-nowrap text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isSaving}
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-5 text-[13px] font-medium whitespace-nowrap text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isEditMode ? 'Lưu thay đổi' : 'Lưu bộ đề'}
+                {isSaving && <Loader2 className="size-4 animate-spin" />}
+                <span>
+                  {isSaving
+                    ? 'Đang lưu...'
+                    : isEditMode
+                      ? 'Lưu thay đổi'
+                      : 'Lưu bộ đề'}
+                </span>
               </button>
             </div>
           </div>

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import type {
+  CreateQuizPayload,
+  QuizEditorDetail,
+  QuizQuestionInputPayload,
+} from '@/features/library/quizzesApi';
 
 export type QuizQuestionTypeValue =
   'MULTIPLE_CHOICE' | 'FILL_BLANK' | 'TRUE_FALSE';
@@ -155,38 +160,131 @@ export const DEFAULT_CREATE_QUIZ_VALUES: QuizEditorFormValues = {
   questions: [createEmptyMcqQuestion()],
 };
 
-export const MOCK_EDIT_QUIZ_VALUES: QuizEditorFormValues = {
-  title: 'Kiểm tra nhanh Thì hiện tại hoàn thành & Quá khứ đơn',
-  description:
-    'Bộ câu hỏi ôn tập nhanh cách phân biệt Present Perfect và Past Simple kèm giải thích chi tiết.',
-  visibility: 'PUBLIC',
-  timeLimitMinutes: '15',
-  shuffleQuestions: true,
-  shuffleOptions: true,
-  showExplanationImmediately: false,
-  questions: [
-    {
+export function toCreateQuizPayload(
+  values: QuizEditorFormValues,
+): CreateQuizPayload {
+  const trimmedDescription = values.description.trim();
+  const parsedMinutes = values.timeLimitMinutes.trim()
+    ? Number(values.timeLimitMinutes.trim())
+    : undefined;
+
+  const questions: QuizQuestionInputPayload[] = values.questions.map((q) => {
+    const trimmedExplanation = q.explanation.trim();
+
+    if (q.type === 'FILL_BLANK') {
+      const acceptedAnswers = q.acceptedAnswerText
+        .split(';')
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+      return {
+        type: 'FILL_BLANK',
+        prompt: q.prompt.trim(),
+        ...(trimmedExplanation && { explanation: trimmedExplanation }),
+        answerData: { acceptedAnswers },
+      };
+    }
+
+    if (q.type === 'TRUE_FALSE') {
+      return {
+        type: 'TRUE_FALSE',
+        prompt: q.prompt.trim(),
+        ...(trimmedExplanation && { explanation: trimmedExplanation }),
+        options: [
+          { label: 'Đúng', isCorrect: q.correctOptionIndex === 0 },
+          { label: 'Sai', isCorrect: q.correctOptionIndex === 1 },
+        ],
+      };
+    }
+
+    return {
       type: 'MULTIPLE_CHOICE',
-      prompt: 'She ___ in Da Nang since 2020.',
-      options: [
-        { label: 'lives' },
-        { label: 'has lived' },
-        { label: 'lived' },
-        { label: 'is living' },
-      ],
-      correctOptionIndex: 1,
-      acceptedAnswerText: '',
-      explanation:
-        'Dùng thì hiện tại hoàn thành (has + V3/ed) với dấu hiệu "since 2020" để diễn tả hành động bắt đầu trong quá khứ và còn tiếp tục ở hiện tại.',
+      prompt: q.prompt.trim(),
+      ...(trimmedExplanation && { explanation: trimmedExplanation }),
+      options: q.options.slice(0, 4).map((opt, idx) => ({
+        label: opt.label.trim(),
+        isCorrect: idx === q.correctOptionIndex,
+      })),
+    };
+  });
+
+  return {
+    title: values.title.trim(),
+    ...(trimmedDescription && { description: trimmedDescription }),
+    visibility: values.visibility,
+    ...(parsedMinutes && { timeLimitSec: parsedMinutes * 60 }),
+    settingsJson: {
+      shuffleQuestions: values.shuffleQuestions,
+      shuffleOptions: values.shuffleOptions,
+      showExplanationImmediately: values.showExplanationImmediately,
     },
-    {
-      type: 'FILL_BLANK',
-      prompt: 'They ___ (finish) the report yesterday.',
-      options: [],
-      correctOptionIndex: -1,
-      acceptedAnswerText: 'finished',
-      explanation:
-        'Có mốc thời gian quá khứ xác định "yesterday" nên chia thì quá khứ đơn (V2/ed).',
-    },
-  ],
-};
+    questions,
+  };
+}
+
+export function fromQuizDetailToFormValues(
+  quiz: QuizEditorDetail,
+): QuizEditorFormValues {
+  const settings = quiz.settingsJson ?? {};
+  const timeLimitMinutes =
+    typeof quiz.timeLimitSec === 'number' && quiz.timeLimitSec > 0
+      ? String(Math.max(1, Math.round(quiz.timeLimitSec / 60)))
+      : '';
+
+  const questions: QuizQuestionFormItem[] =
+    quiz.questions.length > 0
+      ? quiz.questions.map((q) => {
+          if (q.type === 'FILL_BLANK') {
+            const accepted = q.answerData?.acceptedAnswers ?? [];
+            return {
+              type: 'FILL_BLANK',
+              prompt: q.prompt,
+              options: [],
+              correctOptionIndex: -1,
+              acceptedAnswerText: accepted.join('; '),
+              explanation: q.explanation ?? '',
+            };
+          }
+
+          if (q.type === 'TRUE_FALSE') {
+            const correctIdx = q.options.findIndex((o) => o.isCorrect);
+            return {
+              type: 'TRUE_FALSE',
+              prompt: q.prompt,
+              options: [
+                { label: q.options[0]?.label ?? 'Đúng' },
+                { label: q.options[1]?.label ?? 'Sai' },
+              ],
+              correctOptionIndex: correctIdx >= 0 ? correctIdx : 0,
+              acceptedAnswerText: '',
+              explanation: q.explanation ?? '',
+            };
+          }
+
+          const paddedOptions = [0, 1, 2, 3].map((idx) => ({
+            label: q.options[idx]?.label ?? '',
+          }));
+          const correctIdx = q.options.findIndex((o) => o.isCorrect);
+
+          return {
+            type: 'MULTIPLE_CHOICE',
+            prompt: q.prompt,
+            options: paddedOptions,
+            correctOptionIndex: correctIdx >= 0 ? correctIdx : -1,
+            acceptedAnswerText: '',
+            explanation: q.explanation ?? '',
+          };
+        })
+      : [createEmptyMcqQuestion()];
+
+  return {
+    title: quiz.title,
+    description: quiz.description ?? '',
+    visibility: quiz.visibility,
+    timeLimitMinutes,
+    shuffleQuestions: settings.shuffleQuestions ?? true,
+    shuffleOptions: settings.shuffleOptions ?? true,
+    showExplanationImmediately: settings.showExplanationImmediately ?? false,
+    questions,
+  };
+}
